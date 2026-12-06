@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>이동 중…</title>
+<script>
+  // GitHub Pages는 없는 주소(예: /chat/my-room)로 오면 이 파일을 보여줍니다.
+  // 마지막 경로 조각을 방 링크로 보고 앱(/chat/#/my-room)으로 넘겨줍니다.
+  (function () {
+    var p = location.pathname.replace(/\/+$/, '');
+    var i = p.lastIndexOf('/');
+    var base = p.slice(0, i + 1), slug = p.slice(i + 1);
+    location.replace(base + (slug ? '#/' + slug : ''));
+  })();
+</script>
+</head>
+<body></body>
+</html>
