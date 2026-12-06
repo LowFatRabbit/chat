@@ -6,7 +6,7 @@ window.CHAT_CONFIG = {
 
   // Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에서 복사한 firebaseConfig를 붙여넣으세요.
   // (이 값들은 공개돼도 괜찮은 값입니다. 보안은 database.rules.json 규칙이 담당합니다.)
-  firebase: firebaseConfig = {
+  firebase: {
   apiKey: "AIzaSyA3cyQc_0doBgaR_HKm1DyhZRP4R_Yd3_U",
   authDomain: "privatechatshl.firebaseapp.com",
   databaseURL: "https://privatechatshl-default-rtdb.asia-southeast1.firebasedatabase.app",
