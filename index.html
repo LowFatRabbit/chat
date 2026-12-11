@@ -781,18 +781,22 @@ document.addEventListener('visibilitychange', markRead);
 addEventListener('pageshow', markRead);
 
 /* ---------- 입력창 ---------- */
-let composing = false, clearOnEnd = false;
+// 전송 직후 키보드(특히 안드로이드·iOS 한글)가 조합 중이던 마지막 글자를 다시 넣는 경우만 지움.
+// 보낸 글의 끝부분과 같은 글자가 0.5초 안에 다시 들어올 때만 해당 → 새로 치는 글은 절대 건드리지 않음
+let ghost = null;
 input.enterKeyHint = coarse ? 'enter' : 'send';
 function autosize() {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 132) + 'px';
   sendBtn.disabled = !input.value.trim();
 }
-input.addEventListener('input', autosize);
-input.addEventListener('compositionstart', () => { composing = true; });
-input.addEventListener('compositionend', () => {
-  composing = false;
-  if (clearOnEnd) { clearOnEnd = false; setTimeout(() => { input.value = ''; autosize(); }, 0); }
+input.addEventListener('input', () => {
+  if (ghost) {
+    const v = input.value.trim();
+    if (Date.now() < ghost.until && v && ghost.text.endsWith(v)) input.value = '';
+    else if (v || Date.now() >= ghost.until) ghost = null;
+  }
+  autosize();
 });
 input.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.shiftKey || coarse) return;   // 모바일: 엔터 = 줄바꿈
@@ -804,8 +808,8 @@ sendBtn.addEventListener('click', send);
 async function send() {
   const c = chat, text = input.value.trim();
   if (!c || !text) return;
-  if (composing) clearOnEnd = true;
   input.value = ''; autosize();
+  ghost = { text, until: Date.now() + 500 };
   try { await api.send(c.slug, await seal(c.key, c.slug, text)); }
   catch (e) {
     console.warn(e);
