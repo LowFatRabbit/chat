@@ -96,6 +96,9 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .bubble.jumbo{background:none;box-shadow:none;font-size:46px;line-height:1.1;padding:0 2px}
 .bubble.bad{opacity:.6}
 .cap{font-size:11px;color:var(--sub);margin:4px 6px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bubble.held{display:flex;align-items:center;gap:7px;border:0;cursor:pointer;font:inherit;font-size:17px;line-height:22px;color:var(--bubble-text);text-align:left}
+.bubble.held svg{flex:none;color:var(--sub)}
+.bubble.held:active{filter:brightness(.95)}
 .row.enter .bubble{animation:pop .3s cubic-bezier(.25,.9,.35,1.15)}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}
 .row.fading .bubble{opacity:.45;transition:opacity 3s linear}
@@ -786,7 +789,7 @@ const fmtTime = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-d
 function openChat(slug, meta, key, token) {
   show('chat');
   list.replaceChildren();
-  const c = chat = { slug, meta, key, token, recs: new Map(), live: [], first: true };
+  const c = chat = { slug, meta, key, token, recs: new Map(), live: [], first: true, revealed: new Set(), heldCount: 0, heldEl: null };
   c.unsub = api.watchMessages(slug, (items, err) => {
     if (chat !== c) return;
     if (!items) { toast('연결이 끊겼어요'); console.warn(err); return; }
@@ -828,16 +831,21 @@ function ingest(c, items) {
 }
 
 const expired = (r, now) => !!r.readAt && now >= r.readAt + TTL;
+// 상대가 보낸 메시지를 5분 넘게 확인하지 않았으면 '지난 메모'로 묶어 숨김 (비밀번호로 펼치기 전까지 읽음 처리 안 함)
+const isHeld = (c, r, now) => r.from !== api.uid && !r.readAt && !c.revealed.has(r.id) && now - (r.sentAt || now) >= HOLD_MS;
 
 function render() {
   const c = chat; if (!c) return;
   const now = api.serverNow();
   const nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160;
   const all = [...c.recs.values()].filter(r => r.text !== null).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const live = all.filter(r => r.inSnap && !expired(r, now));
+  const held = all.filter(r => r.inSnap && isHeld(c, r, now));
+  const heldSet = new Set(held);
+  const live = all.filter(r => r.inSnap && !expired(r, now) && !heldSet.has(r));
   const liveSet = new Set(live);
   for (const r of [...c.recs.values()]) {
     if (liveSet.has(r)) continue;
+    if (heldSet.has(r)) { if (r.el) { r.el.remove(); r.el = null; } continue; }   // 묶이는 메시지는 화면에서 바로 숨김
     if (r.el && !r.leaving) vanish(r);
     if (!r.inSnap && !r.el) c.recs.delete(r.id);
   }
@@ -860,9 +868,49 @@ function render() {
     r.isTail = !joinNext;
   });
   c.live = live;
+  // '지난 메모' 말풍선: 묶인 메시지 중 가장 오래된 것 자리에 하나만 표시
+  c.heldCount = held.length;
+  if (held.length) {
+    if (!c.heldEl) { c.heldEl = makeHeldRow(); added = true; }
+    const anchor = live.find(r => r.id > held[0].id && r.el);
+    if (anchor) { if (c.heldEl.nextSibling !== anchor.el) list.insertBefore(c.heldEl, anchor.el); }
+    else if (list.lastElementChild !== c.heldEl) list.append(c.heldEl);
+    c.heldEl.querySelector('.cap').textContent = `메모 ${held.length}개 · 눌러서 확인`;
+  } else if (c.heldEl) { c.heldEl.remove(); c.heldEl = null; }
   updateMeta();
   if (added && (c.first || addedMine || nearBottom)) scrollBottom(!c.first);
   c.first = false;
+}
+
+function makeHeldRow() {
+  const row = document.createElement('div');
+  row.className = 'row them tail held-row';
+  const b = document.createElement('button');
+  b.className = 'bubble held'; b.type = 'button';
+  b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
+  b.append(document.createTextNode('지난 메모'));
+  b.addEventListener('click', openHeld);
+  const cap = document.createElement('div'); cap.className = 'cap';
+  row.append(b, cap);
+  return row;
+}
+async function checkRoomPassword(c, pw) {
+  const { token } = await keysFromMaster(await deriveMaster(pw, c.meta.salt, c.meta.iter || ITER));
+  return token === c.token;
+}
+function openHeld() {
+  const c = chat; if (!c || !c.heldCount) return;
+  openSheet({
+    title: '지난 메모', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '확인',
+    onOk: async v => {
+      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      if (chat !== c) return null;
+      const now = api.serverNow();
+      for (const r of c.recs.values()) if (r.inSnap && isHeld(c, r, now)) c.revealed.add(r.id);
+      render(); markRead();                                   // 지금부터 읽음 → 20초 뒤 삭제
+      return null;
+    },
+  });
 }
 
 function makeRow(r) {
@@ -927,7 +975,9 @@ function tick() {
       api.remove(c.slug, r.id).catch(() => setTimeout(() => { r.removing = false; }, 4000));
     }
   }
-  if (changed) render(); else updateMeta();
+  let heldNow = 0;
+  for (const r of c.recs.values()) if (r.inSnap && r.text !== null && isHeld(c, r, now)) heldNow++;
+  if (changed || heldNow !== c.heldCount) render(); else updateMeta();
   markRead();                                   // 실패한 읽음 표시 재시도
 }
 
@@ -935,13 +985,15 @@ function tick() {
 function markRead() {
   const c = chat;
   if (!c || document.visibilityState !== 'visible' || album) return;
+  const now = api.serverNow();
   for (const r of c.recs.values()) {
     if (r.from === api.uid || r.readAt || !r.inSnap || r.text === null || r.marking) continue;
+    if (isHeld(c, r, now)) continue;                          // '지난 메모'는 펼치기 전까지 읽지 않음
     r.marking = true;
     api.markRead(c.slug, r.id).catch(() => { r.marking = false; });
   }
 }
-document.addEventListener('visibilitychange', markRead);
+document.addEventListener('visibilitychange', () => { if (chat) render(); markRead(); });
 addEventListener('pageshow', markRead);
 
 /* ---------- 입력창 ---------- */
@@ -989,6 +1041,7 @@ $('#h-link').addEventListener('click', () => { if (chat) copy(linkFor(chat.slug)
    → 앨범에 자동 저장, 채팅에는 "(사진)"만 표시
    (앨범 목록용 작은 미리보기만 따로 만들어 둠 — 목록을 열 때 원본을 다 받지 않도록)
    ========================================================= */
+const HOLD_MS = 5 * 60 * 1000;   // 받은 뒤 5분 넘게 안 읽은 메시지는 '지난 메모'로 묶음
 const MAX_PICK = 10, CHUNK = 1000000, MAX_FILE = 20 * 1024 * 1024;
 const ALBUM_LIMIT = 1024 * 1024 * 1024;                          // 무료 요금제 저장 한도 1GB
 const pct = n => { const v = (n / ALBUM_LIMIT) * 100; return v > 0 && v < 0.1 ? '0.1% 미만' : v.toFixed(1) + '%'; };
@@ -1099,10 +1152,8 @@ $('#h-album').addEventListener('click', () => {
   openSheet({
     title: '앨범', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기',
     onOk: async v => {
-      const master = await deriveMaster(v, c.meta.salt, c.meta.iter || ITER);
-      const { token } = await keysFromMaster(master);
+      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
       if (chat !== c) return null;
-      if (token !== c.token) return '비밀번호가 맞지 않아요.';
       openAlbum(); return null;
     },
   });
