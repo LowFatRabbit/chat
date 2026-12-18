@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Memo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M14 10h72v62L66 92H14z' fill='%23ffe66d'/%3E%3Cpath d='M86 72H66v20z' fill='%23e8c84a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg2:#f2f2f7;--card:#fff;--text:#000;--sub:#8a8a8e;--sep:rgba(60,60,67,.29);
+  --blue:#007aff;--danger:#ff3b30;--ok:#34c759;--field:#d1d1d6;
+  --chat-bg:#e9ecf0;--bubble:#fff;--bubble-text:#1c1c1e;--fab:rgba(255,255,255,.82);
+  --lemon:#fff09a;--lemon-end:#f6e06a;--ink:#2a2622;--ink-sub:rgba(42,38,34,.55);--send-bg:#2a2622;--send-fg:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg2:#000;--card:#1c1c1e;--text:#fff;--sub:#8d8d93;--sep:rgba(84,84,88,.65);
+  --blue:#0a84ff;--danger:#ff453a;--ok:#30d158;--field:#3a3a3c;
+  --chat-bg:#0b0b0c;--bubble:#2c2c2e;--bubble-text:#f2f2f7;--fab:rgba(44,44,46,.8);--send-bg:#ece8df;--send-fg:#2a2622;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg2);color:var(--text);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body[data-view=chat]{background:var(--chat-bg);position:fixed;inset:0;overflow:hidden}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+.view{min-height:100dvh}
+.center{display:grid;place-items:center}
+.spinner{width:28px;height:28px;border:3px solid var(--sep);border-top-color:var(--sub);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- pages (iOS grouped style) ---------- */
+.page{padding:calc(env(safe-area-inset-top) + 28px) 16px calc(env(safe-area-inset-bottom) + 36px)}
+.page-inner{max-width:480px;margin:0 auto}
+.large-title{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 4px 18px}
+.section-title{font-size:13px;font-weight:400;color:var(--sub);margin:34px 16px 7px}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;position:relative}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell .label{flex:none;width:76px;font-size:17px}
+.cell input,.row-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:17px;padding:13px 0}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
+.footnote{font-size:13px;color:var(--sub);margin:8px 16px 0;line-height:1.5}
+.footnote .url{word-break:break-all}
+.good{color:var(--ok)}.bad{color:var(--danger)}
+.error{color:var(--danger);font-size:14px;line-height:1.45;margin:10px 16px 0}
+.error:empty{display:none}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:600;margin-top:16px}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.secondary{background:var(--card);color:var(--blue)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:active:not(:disabled){filter:brightness(.92)}
+.row-form{display:flex;align-items:center;padding:0 6px 0 16px}
+.btn-inline{border:0;background:none;color:var(--blue);font-size:17px;font-weight:600;padding:10px}
+.link-btn{display:block;margin:22px auto 0;border:0;background:none;color:var(--blue);font-size:15px}
+.note-box{background:var(--card);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--sub);margin:0 0 18px}
+.note-box b{color:var(--text);font-weight:600}
+.stack{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:5vh}
+.stack .full{align-self:stretch;text-align:left}
+.mini-note{width:76px;height:76px;display:grid;place-items:center;background:linear-gradient(160deg,var(--lemon) 60%,var(--lemon-end));color:var(--ink);transform:rotate(-4deg);border-radius:2px 2px 8px 2px;box-shadow:0 1px 2px rgba(0,0,0,.1),3px 10px 14px -8px rgba(0,0,0,.35)}
+.title{font-size:24px;font-weight:700;margin:18px 0 4px;word-break:break-word}
+.sub{color:var(--sub);font-size:15px;margin:0 0 24px;word-break:break-all}
+.check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
+.linkbox{display:block;width:100%;background:var(--card);border:0;border-radius:12px;padding:16px;font-size:16px;color:var(--blue);word-break:break-all;text-align:center;margin-top:4px}
+.btns{display:flex;gap:10px;width:100%}.btns .btn{margin-top:10px}
+
+/* ---------- chat: 일반 채팅 (흰 말풍선) ---------- */
+#v-chat{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);display:flex;flex-direction:column;background:var(--chat-bg)}
+.chat-top{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+.fab{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--fab);color:var(--text);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fab:active{transform:scale(.92)}
+.scroller{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;
+  padding:calc(env(safe-area-inset-top) + 62px) 0 12px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent calc(env(safe-area-inset-top) + 8px),#000 calc(env(safe-area-inset-top) + 60px));
+  mask-image:linear-gradient(to bottom,transparent 0,transparent calc(env(safe-area-inset-top) + 8px),#000 calc(env(safe-area-inset-top) + 60px))}
+.list{max-width:720px;margin:0 auto;padding:0 14px}
+.row{display:flex;flex-direction:column;margin-top:12px;transition:height .22s ease,margin .22s ease}
+.row.grouped{margin-top:3px}
+.row.me{align-items:flex-end}
+.row.them{align-items:flex-start}
+.bubble{max-width:min(76%,520px);padding:7px 13px 8px;border-radius:18px;background:var(--bubble);color:var(--bubble-text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  font-size:17px;line-height:22px;letter-spacing:-.01em;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;
+  box-shadow:0 1px 1.5px rgba(0,0,0,.08);transition:opacity .4s;transform-origin:bottom right}
+.them .bubble{transform-origin:bottom left}
+.me.tail .bubble{border-bottom-right-radius:5px}
+.them.tail .bubble{border-bottom-left-radius:5px}
+.bubble.jumbo{background:none;box-shadow:none;font-size:46px;line-height:1.1;padding:0 2px}
+.bubble.bad{opacity:.6}
+.cap{font-size:11px;color:var(--sub);margin:4px 6px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bubble.held{display:flex;align-items:center;gap:7px;border:0;cursor:pointer;font:inherit;font-size:17px;line-height:22px;color:var(--bubble-text);text-align:left}
+.bubble.held svg{flex:none;color:var(--sub)}
+.bubble.held:active{filter:brightness(.95)}
+.row.enter .bubble{animation:pop .3s cubic-bezier(.25,.9,.35,1.15)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.row.fading .bubble{opacity:.45;transition:opacity 3s linear}
+.row.leaving{overflow:hidden}
+.row.leaving .bubble,.row.leaving .cap{opacity:0;transform:scale(.8);filter:blur(6px);transition:opacity .3s,transform .3s,filter .3s}
+@media (prefers-color-scheme:dark){.mini-note{filter:brightness(.9) saturate(.92)}}
+.composer{flex:none;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(to top,var(--chat-bg) 75%,transparent)}
+.bar{max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:8px}
+.attach{flex:none;width:38px;height:38px;margin-bottom:2px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--card);color:var(--sub);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:0}
+.attach:active{transform:scale(.92)}
+.attach.busy{opacity:.5;pointer-events:none}
+.top-right{display:flex;gap:8px}
+/* 편지 */
+.fab{position:relative}
+.fab .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--card)}
+.overlay{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:10;display:flex;flex-direction:column;background:var(--bg2)}
+.txt-btn.strong{font-weight:600}
+.ls-list{max-width:720px;margin:4px auto 0;background:var(--card);border-radius:14px;overflow:hidden}
+.ls-wrap{padding:0 14px}
+.ls-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--text);text-align:left;padding:13px 14px 13px 12px;position:relative}
+.ls-item+.ls-item::before{content:"";position:absolute;top:0;left:30px;right:0;border-top:.5px solid var(--sep)}
+.ls-item:active{background:var(--bg2)}
+.ls-new{flex:none;width:8px;height:8px;border-radius:50%;background:var(--blue);visibility:hidden}
+.ls-item.unread .ls-new{visibility:visible}
+.ls-main{flex:1;min-width:0}
+.ls-title{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-item:not(.unread) .ls-title{font-weight:500}
+.ls-meta{font-size:13px;color:var(--sub);margin-top:2px}
+.ls-meta .mine{color:var(--blue)}
+.ls-item svg{flex:none;color:var(--sub);opacity:.6}
+.lv{max-width:680px;margin:0 auto;padding:6px 16px 40px}
+.lv-card{background:var(--card);border-radius:16px;padding:20px 20px 24px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.lv h2{font-size:21px;line-height:1.35;margin:0 0 6px;word-break:keep-all;overflow-wrap:anywhere}
+.lv-meta{font-size:13px;color:var(--sub);margin:0 0 16px;padding-bottom:14px;border-bottom:.5px solid var(--sep)}
+.lv-body{font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+.write{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:12;display:flex;flex-direction:column;background:var(--card)}
+.write-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 6px 8px;border-bottom:.5px solid var(--sep)}
+.write-head b{font-size:17px}
+.write-head .txt-btn{font-size:17px;padding:8px 10px}
+.write input{flex:none;border:0;border-bottom:.5px solid var(--sep);outline:0;padding:14px 18px;font:inherit;font-size:19px;font-weight:600;background:transparent;color:var(--text)}
+.write textarea{flex:1;min-height:0;border:0;outline:0;resize:none;padding:14px 18px;font:inherit;font-size:17px;line-height:1.6;background:transparent;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
+.write-foot{flex:none;padding:8px 18px calc(env(safe-area-inset-bottom) + 10px);text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.write-foot.full{color:var(--danger)}
+.field{flex:1;min-width:0;display:flex;align-items:flex-end;gap:6px;border:1px solid var(--field);border-radius:22px;padding:4px 4px 4px 15px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.field textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:17px;line-height:22px;padding:6px 0;height:34px;max-height:132px;display:block}
+.send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--send-bg);color:var(--send-fg);display:grid;place-items:center;padding:0;transition:background .15s,transform .15s,opacity .15s}
+.send:disabled{background:var(--field);color:var(--sub);cursor:default}
+.send:active:not(:disabled){transform:scale(.88)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-16px);opacity:0;background:rgba(44,44,46,.92);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;transition:opacity .25s,transform .25s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 앨범 (보기 전용: 저장·다운로드 메뉴 차단) ---------- */
+.album,.viewer{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.album canvas,.viewer canvas{pointer-events:none;-webkit-user-drag:none}
+.album{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg2)}
+.album-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
+.album-title{text-align:center;line-height:1.3}
+.album-title b{display:block;font-size:17px}
+.album-title span{font-size:12px;color:var(--sub)}
+.album-title span.warn{color:var(--danger)}
+.usage{height:3px;margin:0 12px 8px;border-radius:2px;background:var(--field);overflow:hidden}
+.usage i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.usage.warn i{background:var(--danger)}
+.txt-btn{border:0;background:none;font-size:15px;padding:8px 6px;color:var(--blue)}
+.txt-btn.danger{color:var(--danger)}
+.txt-btn:disabled{opacity:.4}
+.album-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 calc(env(safe-area-inset-bottom) + 12px)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:900px;margin:0 auto}
+@media (min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
+.ph{position:relative;aspect-ratio:1;border:0;padding:0;margin:0;background:var(--field);overflow:hidden;display:block;width:100%}
+.ph canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}
+.ph canvas.on{opacity:1}
+.album-empty{text-align:center;color:var(--sub);font-size:15px;margin-top:30vh}
+.viewer{position:fixed;inset:0;z-index:12;background:#000;color:#fff}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%}
+.vw-shield{position:absolute;inset:0}
+.vw-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 18px;background:linear-gradient(rgba(0,0,0,.55),transparent);font-size:13px}
+.vw-btn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;flex:none}
+.vw-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.vw-nav.prev{left:10px}.vw-nav.next{right:10px}
+.vw-nav:disabled{opacity:0;pointer-events:none}
+.vw-spin{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;border-color:rgba(255,255,255,.25);border-top-color:#fff}
+/* 확인창 */
+.sheet-wrap{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{width:100%;max-width:360px;background:var(--card);color:var(--text);border-radius:16px;padding:20px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h3{margin:0 0 6px;font-size:18px;text-align:center}
+.sheet p.msg{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--sub);text-align:center;word-break:keep-all}
+.sheet input{width:100%;border:1px solid var(--field);border-radius:10px;padding:11px 12px;font:inherit;font-size:17px;background:var(--bg2);color:var(--text);outline:0}
+.sheet .error{margin:8px 2px 0;text-align:center}
+.sheet-btns{display:flex;gap:10px;margin-top:14px}
+.sheet-btns button{flex:1;border:0;border-radius:11px;padding:12px;font-size:16px;font-weight:600;background:var(--bg2);color:var(--text)}
+.sheet-btns .ok{background:var(--blue);color:#fff}
+.sheet-btns .ok.danger{background:var(--danger)}
+.sheet-btns button:disabled{opacity:.45}
+</style>
+</head>
+<body data-view="loading">
+<noscript><p style="padding:24px">이 페이지는 JavaScript가 필요해요.</p></noscript>
+
+<section id="v-loading" class="view center"><div class="spinner" aria-label="불러오는 중"></div></section>
+
+<!-- 홈: 방 만들기 -->
+<section id="v-home" class="view page" hidden>
+  <div class="page-inner">
+    <h1 class="large-title">새 메모</h1>
+    <div id="demo-note" class="note-box" hidden>
+      <b>데모 모드</b> · Firebase 설정 전이라 이 브라우저 안에서만 동작해요.
+      방을 만든 뒤 <b>새 탭에 링크를 붙여넣어</b> 열면 상대방처럼 테스트할 수 있어요.
+    </div>
+    <form id="f-create" autocomplete="off" novalidate>
+      <div class="group">
+        <label class="cell"><span class="label">메모 제목</span><input id="c-name" maxlength="40" placeholder="예: note"></label>
+        <label class="cell"><span class="label">링크</span><input id="c-slug" maxlength="40" placeholder="room-name" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="cell"><span class="label">비밀번호</span><input id="c-pw" type="password" placeholder="4자 이상" autocomplete="new-password"></label>
+      </div>
+      <p class="footnote"><span class="url" id="c-url"></span><br><span id="c-avail"></span></p>
+      <p class="error" id="c-err"></p>
+      <button class="btn primary" id="c-submit" type="submit">메모 만들기</button>
+    </form>
+
+    <h2 class="section-title">링크로 입장</h2>
+    <form id="f-open" class="group row-form" autocomplete="off">
+      <input id="o-slug" placeholder="링크 또는 방 주소" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn-inline" type="submit">입장</button>
+    </form>
+  </div>
+</section>
+
+<!-- 방 생성 완료 -->
+<section id="v-created" class="view page" hidden>
+  <div class="page-inner stack">
+    <div class="check"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1 class="title">메모가 만들어졌어요</h1>
+    <p class="sub" id="cr-name"></p>
+    <button class="linkbox" id="cr-link" title="눌러서 복사"></button>
+    <div class="btns">
+      <button class="btn secondary" id="cr-copy">링크 복사</button>
+      <button class="btn secondary" id="cr-share" hidden>공유</button>
+    </div>
+    <button class="btn primary" id="cr-enter">입장하기</button>
+    <p class="footnote full">비밀번호는 링크와 다른 경로로 알려주세요. 나 말고 <b>처음 입장하는 한 사람</b>만 이 방을 함께 쓸 수 있어요.</p>
+  </div>
+</section>
+
+<!-- 비밀번호 입력 (방 이름 표시 안 함) -->
+<section id="v-gate" class="view page" hidden>
+  <div class="page-inner stack">
+    <div class="mini-note"><svg width="30" height="30" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>
+    <h1 class="title">비밀번호를 입력하세요</h1>
+    <p class="sub" id="g-link"></p>
+    <form id="f-gate" class="full" autocomplete="off">
+      <div class="group"><label class="cell"><span class="label">비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="필수"></label></div>
+      <p class="error" id="g-err"></p>
+      <button class="btn primary" id="g-submit" type="submit">입장</button>
+    </form>
+    <button class="link-btn" data-home>새 메모 만들기</button>
+  </div>
+</section>
+
+<!-- 방 없음 -->
+<section id="v-missing" class="view page" hidden>
+  <div class="page-inner stack">
+    <h1 class="title">메모를 찾을 수 없어요</h1>
+    <p class="sub" id="m-text"></p>
+    <button class="btn primary" id="m-create">이 링크로 새 메모 만들기</button>
+    <button class="link-btn" data-home>처음으로</button>
+  </div>
+</section>
+
+<!-- 오류 -->
+<section id="v-error" class="view page" hidden>
+  <div class="page-inner stack">
+    <h1 class="title">연결할 수 없어요</h1>
+    <p class="sub" id="e-msg" style="word-break:keep-all"></p>
+    <button class="btn secondary" onclick="location.reload()">다시 시도</button>
+  </div>
+</section>
+
+<!-- 채팅 -->
+<section id="v-chat" hidden>
+  <div class="chat-top">
+    <button class="fab" id="h-back" aria-label="나가기"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="top-right">
+    <button class="fab" id="h-letters" aria-label="편지"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><i class="dot" id="lt-dot" hidden></i></button>
+    <button class="fab" id="h-album" aria-label="앨범"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+    <button class="fab" id="h-link" aria-label="링크 복사"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <main class="scroller" id="scroller">
+    <div class="list" id="list" role="log" aria-live="polite"></div>
+  </main>
+  <footer class="composer" id="chat-bar">
+    <div class="bar">
+      <button class="attach" id="attach" aria-label="사진 보내기"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.3" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      <div class="field">
+        <textarea id="input" rows="1" maxlength="1000" placeholder="메모 남기기" autocomplete="off"></textarea>
+        <button class="send" id="send" disabled aria-label="보내기"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 14V2.5M2 7.2 7 2.2l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <input type="file" id="pick" accept="image/*" multiple hidden>
+  </footer>
+</section>
+
+<!-- 편지 목록 -->
+<section id="v-letters" class="overlay" hidden>
+  <header class="album-head">
+    <button class="fab" id="ls-close" aria-label="닫기"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="album-title"><b>편지</b><span id="ls-sub"></span></div>
+    <button class="txt-btn strong" id="ls-write">쓰기</button>
+  </header>
+  <div class="album-scroll">
+    <div class="ls-wrap"><div class="ls-list" id="ls-list" hidden></div></div>
+    <p class="album-empty" id="ls-empty" hidden>아직 편지가 없어요<br>오른쪽 위 ‘쓰기’로 남겨 보세요</p>
+  </div>
+</section>
+
+<!-- 편지 보기 -->
+<section id="v-letter" class="overlay" style="z-index:11" hidden>
+  <header class="album-head">
+    <button class="fab" id="lv-close" aria-label="목록으로"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="album-title"><b>편지</b></div>
+    <button class="fab" id="lv-del" aria-label="편지 삭제"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </header>
+  <div class="album-scroll">
+    <article class="lv"><div class="lv-card"><h2 id="lv-title"></h2><p class="lv-meta" id="lv-meta"></p><div class="lv-body" id="lv-body"></div></div></article>
+  </div>
+</section>
+
+<!-- 편지 쓰기 -->
+<section id="v-write" class="write" hidden>
+  <header class="write-head">
+    <button class="txt-btn" id="wr-cancel">취소</button>
+    <b>편지 쓰기</b>
+    <button class="txt-btn strong" id="wr-send" disabled>보내기</button>
+  </header>
+  <input id="wr-title" maxlength="40" placeholder="제목" autocomplete="off">
+  <textarea id="wr-text" maxlength="1000" placeholder="내용 (지우기 전까지 계속 남아요)"></textarea>
+  <div class="write-foot" id="wr-count">0 / 1000</div>
+</section>
+
+<!-- 앨범 -->
+<section id="v-album" class="album" hidden>
+  <header class="album-head">
+    <button class="fab" id="al-close" aria-label="닫기"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="album-title"><b>앨범</b><span id="al-sub"></span></div>
+    <button class="txt-btn danger" id="al-wipe">전체 삭제</button>
+  </header>
+  <div class="usage" id="al-usage"><i></i></div>
+  <div class="album-scroll" id="al-scroll">
+    <div class="grid" id="al-grid"></div>
+    <p class="album-empty" id="al-empty" hidden>아직 사진이 없어요</p>
+  </div>
+</section>
+
+<!-- 사진 보기 (캔버스로만 그림 → 길게 눌러 저장 메뉴가 뜨지 않음) -->
+<section id="v-viewer" class="viewer" hidden>
+  <canvas id="vw-canvas"></canvas>
+  <div class="vw-shield" id="vw-shield"></div>
+  <div class="spinner vw-spin" id="vw-spin" hidden></div>
+  <div class="vw-top">
+    <button class="vw-btn" id="vw-close" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <span id="vw-info"></span>
+    <button class="vw-btn" id="vw-del" aria-label="이 사진 삭제"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <button class="vw-nav prev" id="vw-prev" aria-label="이전"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="vw-nav next" id="vw-next" aria-label="다음"><svg width="12" height="20" viewBox="0 0 12 20"><path d="m2 2 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</section>
+
+<!-- 확인창 (앨범 비밀번호 / 전체 삭제) -->
+<div class="sheet-wrap" id="sheet" hidden>
+  <form class="sheet" id="sh-form" autocomplete="off">
+    <h3 id="sh-title"></h3>
+    <p class="msg" id="sh-text"></p>
+    <input id="sh-input">
+    <p class="error" id="sh-err"></p>
+    <div class="sheet-btns"><button type="button" id="sh-cancel">취소</button><button type="submit" class="ok" id="sh-ok">확인</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+/* =========================================================
+   설정 (config.js는 시작할 때 매번 새로 읽음 → 수정 후 캐시 문제 없음)
+   ========================================================= */
+let CFG, TTL, DEMO, PRETTY;
+const ITER = 300000;                 // PBKDF2 반복 횟수 (방마다 저장)
+const SDK = '13.4.0';                // Firebase JS SDK
+const BASE = location.pathname.replace(/[^/]*$/, '');      // 예: /chat/
+const PAGE = location.href.split(/[?#]/)[0];
+const SLUG_RE = /^[a-z0-9-]{2,40}$/;
+
+async function loadConfig() {
+  try { await import(new URL('config.js?t=' + Date.now(), PAGE).href); }
+  catch (e) { if (e && e.name !== 'TypeError') throw e; }   // TypeError = 파일 없음 → 데모 모드
+  CFG = Object.assign({ firebase: null, ttlSeconds: 20, prettyUrls: undefined }, window.CHAT_CONFIG || {});
+  TTL = Math.min(Math.max(Number(CFG.ttlSeconds) || 20, 5), 120) * 1000;
+  DEMO = !(CFG.firebase && CFG.firebase.apiKey && !/^YOUR|^여기/.test(CFG.firebase.apiKey));
+  PRETTY = /^https?:$/.test(location.protocol) && (CFG.prettyUrls ?? location.hostname.endsWith('github.io'));
+}
+
+/* =========================================================
+   유틸
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = buf => {
+  const a = buf instanceof Uint8Array ? buf : new Uint8Array(buf); let s = '';
+  for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const unb64 = s => { const bin = atob(s), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const ss = {
+  get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} },
+};
+class UserError extends Error {}
+const isDenied = e => !!e && (e.code === 'PERMISSION_DENIED' || /permission/i.test(e.message || ''));
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+/* =========================================================
+   암호화: 비밀번호 → PBKDF2 → HKDF → (AES-GCM 키, 입장 토큰)
+   ========================================================= */
+async function deriveMaster(password, saltB64, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(saltB64), iterations: iter, hash: 'SHA-256' }, base, 256));
+}
+async function keysFromMaster(master) {
+  const hk = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveKey', 'deriveBits']);
+  const p = info => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode(info) });
+  const key = await crypto.subtle.deriveKey(p('chat/enc/v1'), hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const token = b64(await crypto.subtle.deriveBits(p('chat/join/v1'), hk, 256));
+  return { key, token };
+}
+async function seal(key, slug, text) {
+  const iv = rand(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(slug) }, key, enc.encode(text));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function sealBytes(key, aad, bytes) {
+  const iv = rand(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) }, key, bytes);
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function unsealBytes(key, aad, iv, ct) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(aad) }, key, unb64(ct)));
+}
+async function unseal(key, slug, iv, ct) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(slug) }, key, unb64(ct));
+  return dec.decode(pt);
+}
+
+/* =========================================================
+   백엔드 1) Firebase Realtime Database
+   ========================================================= */
+async function firebaseBackend() {
+  const [{ initializeApp }, A, D] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-database.js`),
+  ]);
+  const app = initializeApp(CFG.firebase);
+  const auth = A.getAuth(app);
+  const db = D.getDatabase(app);
+  await auth.authStateReady();
+  if (!auth.currentUser) await A.signInAnonymously(auth);
+  const uid = auth.currentUser.uid;
+  let offset = 0;
+  D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { offset = s.val() || 0; });
+  const r = p => D.ref(db, p);
+  const room = s => `rooms/${s}`;
+  const TS = D.serverTimestamp;
+  return {
+    uid,
+    serverNow: () => Date.now() + offset,
+    async getMeta(s) { const snap = await D.get(r(`${room(s)}/meta`)); return snap.exists() ? snap.val() : null; },
+    async createRoom(s, meta, token) {
+      await D.update(r(room(s)), {
+        meta: { ...meta, createdAt: TS() },
+        secret: { joinToken: token },
+        'members/a': { uid, token, joinedAt: TS() },
+        'taken/a': true,
+      });
+    },
+    async getMembers(s) {
+      try { const snap = await D.get(r(`${room(s)}/members`)); return snap.val() || {}; }
+      catch (e) { if (isDenied(e)) return null; throw e; }
+    },
+    async getTaken(s) { const snap = await D.get(r(`${room(s)}/taken`)); return snap.val() || {}; },
+    async join(s, slot, token) {
+      await D.update(r(room(s)), { [`members/${slot}`]: { uid, token, joinedAt: TS() }, [`taken/${slot}`]: true });
+    },
+    watchMessages(s, cb) {
+      return D.onValue(r(`${room(s)}/messages`), snap => {
+        const list = [];
+        snap.forEach(c => { list.push({ id: c.key, ...c.val() }); });
+        cb(list);
+      }, err => cb(null, err));
+    },
+    async send(s, m) { await D.set(D.push(r(`${room(s)}/messages`)), { from: uid, iv: m.iv, ct: m.ct, sentAt: TS() }); },
+    async markRead(s, id) { await D.set(r(`${room(s)}/messages/${id}/readAt`), TS()); },
+    async remove(s, id) { await D.remove(r(`${room(s)}/messages/${id}`)); },
+    // 앨범: 목록(작은 정보) / 썸네일 / 원본을 따로 저장 → 앨범을 열 때 목록만 먼저 받음
+    newPhotoId(s) { return D.push(r(`${room(s)}/album`)).key; },
+    async putChunk(s, pid, i, str) { await D.set(r(`${room(s)}/albumData/${pid}/${i}`), str); },
+    async addPhoto(s, pid, meta, thumb) {                      // 원본 조각을 다 올린 뒤 마지막에 목록에 등록
+      await D.update(r(room(s)), { [`album/${pid}`]: { ...meta, by: uid, at: TS() }, [`albumThumb/${pid}`]: thumb });
+    },
+    async deletePhoto(s, pid) { await D.update(r(room(s)), { [`album/${pid}`]: null, [`albumThumb/${pid}`]: null, [`albumData/${pid}`]: null }); },
+    // 편지: 지우기 전까지 무기한 보관
+    newLetterId(s) { return D.push(r(`${room(s)}/letters`)).key; },
+    async addLetter(s, id, m) { await D.set(r(`${room(s)}/letters/${id}`), { from: uid, iv: m.iv, ct: m.ct, at: TS() }); },
+    watchLetters(s, cb) {
+      return D.onValue(r(`${room(s)}/letters`), snap => {
+        const list = [];
+        snap.forEach(c => { list.push({ id: c.key, ...c.val() }); });
+        cb(list);
+      }, err => cb(null, err));
+    },
+    async deleteLetter(s, id) { await D.remove(r(`${room(s)}/letters/${id}`)); },
+    watchAlbum(s, cb) {
+      return D.onValue(r(`${room(s)}/album`), snap => {
+        const list = [];
+        snap.forEach(c => { list.push({ id: c.key, ...c.val() }); });
+        cb(list);
+      }, err => cb(null, err));
+    },
+    async getThumb(s, pid) { return (await D.get(r(`${room(s)}/albumThumb/${pid}`))).val(); },
+    async getPhoto(s, pid) {
+      const v = (await D.get(r(`${room(s)}/albumData/${pid}`))).val();
+      return v ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).join('') : null;
+    },
+    async wipeAlbum(s) { await D.update(r(room(s)), { album: null, albumThumb: null, albumData: null }); },
+  };
+}
+
+/* =========================================================
+   백엔드 2) 데모 (config.js 미설정 시 · 같은 브라우저 탭끼리만)
+   ========================================================= */
+function demoBackend() {
+  // 탭 사이 localStorage 동기화가 약간 늦을 수 있어서, 항목마다 키를 따로 두고 각자 자기 키만 씀
+  const mem = new Map();
+  const LS = (() => { try { localStorage.setItem('demo:t', '1'); localStorage.removeItem('demo:t'); return localStorage; } catch { return null; } })();
+  const get = k => { const v = LS ? LS.getItem(k) : mem.get(k); return v == null ? null : JSON.parse(v); };
+  const set = (k, v) => { const j = JSON.stringify(v); if (LS) LS.setItem(k, j); else mem.set(k, j); };
+  const del = k => { if (LS) LS.removeItem(k); else mem.delete(k); };
+  const keys = pre => {
+    const out = [];
+    if (LS) { for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k && k.startsWith(pre)) out.push(k); } }
+    else for (const k of mem.keys()) if (k.startsWith(pre)) out.push(k);
+    return out;
+  };
+  let uid = ss.get('demo-uid');
+  if (!uid) { uid = 'u' + b64(rand(9)).replace(/[^a-z0-9]/gi, ''); ss.set('demo-uid', uid); }
+  const P = s => `demo:${s}:`;
+  const listeners = new Set();
+  const fire = s => listeners.forEach(l => l.s === s && l.run());
+  addEventListener('storage', e => { if (e.key && e.key.startsWith('demo:')) fire(e.key.split(':')[1]); });
+  const member = (s, x) => get(P(s) + 'member:' + x);
+  const isMember = s => ['a', 'b'].some(x => { const m = member(s, x); return !!m && m.uid === uid; });
+  const denied = () => Object.assign(new Error('PERMISSION_DENIED'), { code: 'PERMISSION_DENIED' });
+  let seq = 0;
+  return {
+    uid, demo: true,
+    serverNow: () => Date.now(),
+    async getMeta(s) { return get(P(s) + 'meta'); },
+    async createRoom(s, meta, token) {
+      if (get(P(s) + 'meta')) throw denied();
+      const now = Date.now();
+      set(P(s) + 'secret', { joinToken: token });
+      set(P(s) + 'member:a', { uid, token, joinedAt: now });
+      set(P(s) + 'meta', { ...meta, createdAt: now });
+      fire(s);
+    },
+    async getMembers(s) { return isMember(s) ? { a: member(s, 'a'), b: member(s, 'b') } : null; },
+    async getTaken(s) { return { a: !!member(s, 'a'), b: !!member(s, 'b') }; },
+    async join(s, slot, token) {
+      const sec = get(P(s) + 'secret');
+      if (!get(P(s) + 'meta') || !sec || member(s, slot) || sec.joinToken !== token || isMember(s)) throw denied();
+      set(P(s) + 'member:' + slot, { uid, token, joinedAt: Date.now() }); fire(s);
+    },
+    watchMessages(s, cb) {
+      const l = { s, run() {
+        if (!isMember(s)) return cb(null, denied());
+        const pre = P(s) + 'msg:';
+        const items = keys(pre).map(k => { const id = k.slice(pre.length); const m = get(k); return m && { id, ...m, readAt: get(P(s) + 'read:' + id) }; })
+          .filter(Boolean).sort((a, b) => (a.id < b.id ? -1 : 1));
+        cb(items);
+      } };
+      listeners.add(l); setTimeout(() => l.run());
+      return () => listeners.delete(l);
+    },
+    async send(s, msg) {
+      if (!isMember(s)) throw denied();
+      const id = Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, '');
+      set(P(s) + 'msg:' + id, { from: uid, iv: msg.iv, ct: msg.ct, sentAt: Date.now() }); fire(s);
+    },
+    async markRead(s, id) {
+      const m = get(P(s) + 'msg:' + id);
+      if (!isMember(s) || !m || m.from === uid || get(P(s) + 'read:' + id)) throw denied();
+      set(P(s) + 'read:' + id, Date.now()); fire(s);
+    },
+    async remove(s, id) {
+      if (!isMember(s) || !get(P(s) + 'msg:' + id)) throw denied();
+      del(P(s) + 'msg:' + id); del(P(s) + 'read:' + id); fire(s);
+    },
+    newPhotoId() { return Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, ''); },
+    async putChunk(s, pid, i, str) { if (!isMember(s)) throw denied(); set(P(s) + 'pchunk:' + pid + ':' + String(i).padStart(3, '0'), str); },
+    async addPhoto(s, pid, meta, thumb) {
+      if (!isMember(s)) throw denied();
+      set(P(s) + 'thumb:' + pid, thumb);
+      set(P(s) + 'album:' + pid, { ...meta, by: uid, at: Date.now() }); fire(s);
+    },
+    newLetterId() { return Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, ''); },
+    async addLetter(s, id, m) { if (!isMember(s)) throw denied(); set(P(s) + 'letter:' + id, { from: uid, iv: m.iv, ct: m.ct, at: Date.now() }); fire(s); },
+    watchLetters(s, cb) {
+      const l = { s, run() {
+        if (!isMember(s)) return cb(null, denied());
+        const pre = P(s) + 'letter:';
+        cb(keys(pre).map(k => ({ id: k.slice(pre.length), ...get(k) })));
+      } };
+      listeners.add(l); setTimeout(() => l.run());
+      return () => listeners.delete(l);
+    },
+    async deleteLetter(s, id) { if (!isMember(s) || !get(P(s) + 'letter:' + id)) throw denied(); del(P(s) + 'letter:' + id); fire(s); },
+    async deletePhoto(s, pid) {
+      if (!isMember(s)) throw denied();
+      del(P(s) + 'album:' + pid); del(P(s) + 'thumb:' + pid);
+      for (const k of keys(P(s) + 'pchunk:' + pid + ':')) del(k);
+      fire(s);
+    },
+    watchAlbum(s, cb) {
+      const l = { s, run() {
+        if (!isMember(s)) return cb(null, denied());
+        const pre = P(s) + 'album:';
+        cb(keys(pre).map(k => ({ id: k.slice(pre.length), ...get(k) })));
+      } };
+      listeners.add(l); setTimeout(() => l.run());
+      return () => listeners.delete(l);
+    },
+    async getThumb(s, pid) { if (!isMember(s)) throw denied(); return get(P(s) + 'thumb:' + pid); },
+    async getPhoto(s, pid) {
+      if (!isMember(s)) throw denied();
+      const ks = keys(P(s) + 'pchunk:' + pid + ':').sort();
+      return ks.length ? ks.map(k => get(k)).join('') : null;
+    },
+    async wipeAlbum(s) {
+      if (!isMember(s)) throw denied();
+      for (const pre of ['album:', 'thumb:', 'pchunk:']) for (const k of keys(P(s) + pre)) del(k);
+      fire(s);
+    },
+  };
+}
+
+/* =========================================================
+   화면 전환 / 라우팅
+   ========================================================= */
+let api = null;
+const VIEWS = ['loading', 'home', 'created', 'gate', 'missing', 'error', 'chat'];
+function show(name) {
+  for (const v of VIEWS) $('#v-' + v).hidden = v !== name;
+  document.body.dataset.view = name;
+  if (name !== 'chat') window.scrollTo(0, 0);
+}
+function fail(msg) { show('error'); $('#e-msg').textContent = msg; }
+let toastT;
+function toast(msg, ms = 1800) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove();
+  }
+  toast('링크를 복사했어요');
+}
+function busy(btn, on, label) {
+  if (on) { btn.dataset.label = btn.textContent; btn.textContent = label; btn.disabled = true; }
+  else { if (btn.dataset.label) btn.textContent = btn.dataset.label; btn.disabled = false; }
+}
+
+const linkFor = slug => PRETTY ? location.origin + BASE + slug : PAGE + '#/' + slug;
+const shortLink = slug => linkFor(slug).replace(/^https?:\/\//, '');
+function navigate(slug) {
+  const url = slug ? linkFor(slug) : (PRETTY ? BASE : PAGE);
+  try { history.pushState(null, '', url); } catch { location.hash = slug ? '/' + slug : ''; return; }
+  route();
+}
+function readSlug() {
+  let s = location.hash.replace(/^#\/?/, '');
+  if (!s && PRETTY && location.pathname.startsWith(BASE)) s = location.pathname.slice(BASE.length);
+  if (s === 'index.html') s = '';
+  try { s = decodeURIComponent(s); } catch {}
+  return s.replace(/\/+$/, '').trim().toLowerCase() || null;
+}
+
+let routeSeq = 0;
+async function route() {
+  if (!api) return;
+  const my = ++routeSeq;
+  leaveChat();
+  document.title = 'Memo';
+  const slug = readSlug();
+  if (!slug) return showHome();
+  if (!SLUG_RE.test(slug)) return showMissing(slug);
+  show('loading');
+  let meta;
+  try { meta = await api.getMeta(slug); }
+  catch (e) {
+    if (my === routeSeq) fail(isDenied(e) ? '데이터베이스 규칙이 적용되지 않았어요. Firebase 콘솔에서 database.rules.json 내용을 게시했는지 확인해 주세요.' : (e.message || String(e)));
+    return;
+  }
+  if (my !== routeSeq) return;
+  if (!meta) return showMissing(slug);
+  const cached = ss.get('k:' + slug);
+  if (cached) {
+    try { await unlock(slug, meta, unb64(cached), my); return; }
+    catch { ss.del('k:' + slug); }
+  }
+  if (my !== routeSeq) return;
+  showGate(slug, meta);
+}
+
+/* ---------- 홈 (방 만들기) ---------- */
+const ADJ = ['blue', 'calm', 'warm', 'quiet', 'lucky', 'misty', 'sunny', 'tiny', 'brave', 'soft', 'swift', 'happy', 'mellow', 'silver'];
+const NOUN = ['otter', 'maple', 'river', 'cloud', 'pebble', 'fox', 'harbor', 'moon', 'tulip', 'whale', 'cedar', 'comet', 'lantern', 'island'];
+let slugTouched = false, autoRandom = null, availT, availSeq = 0;
+const randomSlug = () => { const r = rand(3); return `${ADJ[r[0] % ADJ.length]}-${NOUN[r[1] % NOUN.length]}-${10 + r[2] % 90}`; };
+const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+
+function autoSlug() {
+  if (slugTouched) return;
+  let s = slugify($('#c-name').value);
+  if (s.length < 2) s = autoRandom || (autoRandom = randomSlug());
+  $('#c-slug').value = s;
+}
+function updateSlugInfo() {
+  const s = $('#c-slug').value;
+  $('#c-url').textContent = shortLink(s || '…');
+  const av = $('#c-avail'); av.className = ''; av.textContent = '';
+  clearTimeout(availT);
+  if (!SLUG_RE.test(s)) { if (s) { av.textContent = '영문 소문자·숫자·하이픈(-) 2~40자'; av.className = 'bad'; } return; }
+  const my = ++availSeq;
+  availT = setTimeout(async () => {
+    try {
+      const m = await api.getMeta(s);
+      if (my !== availSeq) return;
+      av.textContent = m ? '이미 사용 중인 링크' : '사용 가능한 링크';
+      av.className = m ? 'bad' : 'good';
+    } catch {}
+  }, 350);
+}
+function showHome(prefill) {
+  show('home');
+  $('#demo-note').hidden = !DEMO;
+  $('#c-err').textContent = '';
+  if (prefill) { slugTouched = true; $('#c-slug').value = prefill; }
+  else autoSlug();
+  updateSlugInfo();
+}
+$('#c-name').addEventListener('input', () => { autoSlug(); updateSlugInfo(); });
+$('#c-slug').addEventListener('input', e => {
+  const el = e.target;
+  el.value = el.value.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '');
+  slugTouched = el.value.length > 0;
+  if (!slugTouched) autoSlug();
+  updateSlugInfo();
+});
+$('#f-create').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#c-submit'), err = $('#c-err');
+  const name = $('#c-name').value.trim(), slug = $('#c-slug').value, pw = $('#c-pw').value;
+  err.textContent = '';
+  if (!name) { err.textContent = '메모 제목을 입력해 주세요.'; return $('#c-name').focus(); }
+  if (!SLUG_RE.test(slug)) { err.textContent = '링크는 영문 소문자, 숫자, 하이픈(-)으로 2~40자여야 해요.'; return $('#c-slug').focus(); }
+  if (pw.length < 4) { err.textContent = '비밀번호는 4자 이상으로 정해 주세요.'; return $('#c-pw').focus(); }
+  busy(btn, true, '만드는 중…');
+  try {
+    if (await api.getMeta(slug)) throw new UserError('이미 사용 중인 링크예요. 다른 링크를 정해 주세요.');
+    const salt = b64(rand(16));
+    const master = await deriveMaster(pw, salt, ITER);
+    const { token } = await keysFromMaster(master);
+    try { await api.createRoom(slug, { name, salt, iter: ITER }, token); }
+    catch (e2) { if (isDenied(e2)) throw new UserError('이미 사용 중인 링크예요. 다른 링크를 정해 주세요.'); throw e2; }
+    ss.set('k:' + slug, b64(master));
+    $('#c-name').value = ''; $('#c-pw').value = ''; $('#c-slug').value = '';
+    slugTouched = false; autoRandom = null;
+    showCreated(slug, name);
+  } catch (e2) {
+    err.textContent = e2 instanceof UserError ? e2.message : '방을 만들지 못했어요: ' + (e2.message || e2);
+  } finally { busy(btn, false); }
+});
+$('#f-open').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#o-slug').value.trim(); if (!v) return;
+  const m = v.match(/#\/?([^/?#]+)\/?$/) || v.match(/([^/?#]+)\/?$/);
+  $('#o-slug').value = '';
+  navigate((m ? m[1] : v).toLowerCase());
+});
+document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => navigate('')));
+
+/* ---------- 생성 완료 ---------- */
+function showCreated(slug, name) {
+  show('created');
+  const url = linkFor(slug);
+  $('#cr-name').textContent = name;
+  $('#cr-link').textContent = shortLink(slug);
+  $('#cr-link').onclick = $('#cr-copy').onclick = () => copy(url);
+  const sh = $('#cr-share');
+  sh.hidden = !navigator.share;
+  sh.onclick = () => navigator.share({ url }).catch(() => {});
+  $('#cr-enter').onclick = () => navigate(slug);
+}
+
+/* ---------- 방 없음 ---------- */
+let missingSlug = null;
+function showMissing(slug) {
+  show('missing');
+  const ok = SLUG_RE.test(slug);
+  missingSlug = ok ? slug : null;
+  $('#m-text').textContent = ok ? `‘${slug}’ 링크로 만들어진 메모가 없어요.` : '올바르지 않은 링크예요.';
+  $('#m-create').hidden = !ok;
+}
+$('#m-create').addEventListener('click', () => { const s = missingSlug; navigate(''); showHome(s); });
+
+/* ---------- 입장 (비밀번호) ---------- */
+let gateCtx = null;
+function showGate(slug, meta) {
+  show('gate');
+  gateCtx = { slug, meta };
+  $('#g-link').textContent = shortLink(slug);
+  $('#g-err').textContent = '';
+  $('#g-pw').value = '';
+  if (!coarse) setTimeout(() => $('#g-pw').focus(), 30);
+}
+$('#f-gate').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#g-pw').value; if (!pw || !gateCtx) return;
+  const { slug, meta } = gateCtx, btn = $('#g-submit'), my = routeSeq;
+  $('#g-err').textContent = '';
+  busy(btn, true, '확인 중…');
+  try {
+    const master = await deriveMaster(pw, meta.salt, meta.iter || ITER);
+    await unlock(slug, meta, master, my);
+  } catch (e2) {
+    $('#g-err').textContent = e2 instanceof UserError ? e2.message : '입장하지 못했어요: ' + (e2.message || e2);
+  } finally { busy(btn, false); }
+});
+
+async function unlock(slug, meta, master, my) {
+  const { key, token } = await keysFromMaster(master);
+  const members = await api.getMembers(slug);
+  let slot = members ? ['a', 'b'].find(x => members[x] && members[x].uid === api.uid) : null;
+  if (slot) {
+    if (members[slot].token !== token) throw new UserError('비밀번호가 맞지 않아요.');
+  } else {
+    const taken = await api.getTaken(slug);
+    if (taken.a && taken.b) throw new UserError('잘못된 접근이라 들어갈 수 없어요.');
+    slot = taken.a ? 'b' : 'a';
+    try { await api.join(slug, slot, token); }
+    catch (e) { if (isDenied(e)) throw new UserError('비밀번호가 맞지 않아요.'); throw e; }
+  }
+  if (my !== routeSeq) return;
+  ss.set('k:' + slug, b64(master));
+  openChat(slug, meta, key, token);
+}
+
+/* =========================================================
+   채팅
+   ========================================================= */
+let chat = null;
+const list = $('#list'), scroller = $('#scroller'), input = $('#input'), sendBtn = $('#send');
+const EMOJI_ONLY = /^(?:(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*\s*){1,3}$/u;
+const fmtTime = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' });
+
+function openChat(slug, meta, key, token) {
+  show('chat');
+  list.replaceChildren();
+  const c = chat = { slug, meta, key, token, recs: new Map(), live: [], first: true, revealed: new Set(), heldCount: 0, heldEl: null };
+  c.unsub = api.watchMessages(slug, (items, err) => {
+    if (chat !== c) return;
+    if (!items) { toast('연결이 끊겼어요'); console.warn(err); return; }
+    ingest(c, items);
+  });
+  c.tick = setInterval(tick, 500);
+  c.usage = 0;
+  c.albumUnsub = api.watchAlbum(slug, items => { if (chat === c && items) c.usage = items.reduce((n, x) => n + ((x && x.bytes) || 0), 0); });
+  c.letters = []; c.letterData = new Map(); c.opened = getOpened(slug); c.lettersOpen = false;
+  $('#lt-dot').hidden = true;
+  c.lettersUnsub = api.watchLetters(slug, (items, err) => {
+    if (chat !== c) return;
+    if (!items) { console.warn(err); return; }
+    ingestLetters(c, items);
+  });
+  input.value = ''; autosize();
+  if (!coarse) input.focus();
+}
+function leaveChat() {
+  closeSheet(); closeAlbum();
+  if (!chat) return;
+  try { chat.unsub && chat.unsub(); } catch {}
+  try { chat.albumUnsub && chat.albumUnsub(); } catch {}
+  try { chat.lettersUnsub && chat.lettersUnsub(); } catch {}
+  hideLetterScreens();
+  clearInterval(chat.tick);
+  chat = null;
+  list.replaceChildren();
+  input.value = ''; autosize();
+}
+
+function ingest(c, items) {
+  const ids = new Set();
+  for (const m of items) {
+    ids.add(m.id);
+    let r = c.recs.get(m.id);
+    if (!r) {
+      r = { id: m.id, from: m.from, text: null };
+      c.recs.set(m.id, r);
+      r.ready = unseal(c.key, c.slug, m.iv, m.ct).then(t => { r.text = t; }, () => { r.text = '열 수 없는 메시지예요'; r.bad = true; });
+    }
+    r.sentAt = m.sentAt || api.serverNow();
+    r.readAt = m.readAt || null;
+    r.inSnap = true;
+  }
+  for (const r of c.recs.values()) if (!ids.has(r.id)) r.inSnap = false;
+  Promise.all([...c.recs.values()].map(r => r.ready)).then(() => { if (chat === c) { render(); markRead(); } });
+}
+
+const expired = (r, now) => !!r.readAt && now >= r.readAt + TTL;
+// 상대가 보낸 메시지를 5분 넘게 확인하지 않았으면 '지난 메모'로 묶어 숨김 (비밀번호로 펼치기 전까지 읽음 처리 안 함)
+const isHeld = (c, r, now) => r.from !== api.uid && !r.readAt && !c.revealed.has(r.id) && now - (r.sentAt || now) >= HOLD_MS;
+
+function render() {
+  const c = chat; if (!c) return;
+  const now = api.serverNow();
+  const nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160;
+  const all = [...c.recs.values()].filter(r => r.text !== null).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const held = all.filter(r => r.inSnap && isHeld(c, r, now));
+  const heldSet = new Set(held);
+  const live = all.filter(r => r.inSnap && !expired(r, now) && !heldSet.has(r));
+  const liveSet = new Set(live);
+  for (const r of [...c.recs.values()]) {
+    if (liveSet.has(r)) continue;
+    if (heldSet.has(r)) { if (r.el) { r.el.remove(); r.el = null; } continue; }   // 묶이는 메시지는 화면에서 바로 숨김
+    if (r.el && !r.leaving) vanish(r);
+    if (!r.inSnap && !r.el) c.recs.delete(r.id);
+  }
+  let added = false, addedMine = false;
+  const gap = (a, b) => (b.sentAt || 0) - (a.sentAt || 0);
+  live.forEach((r, i) => {
+    const prev = live[i - 1], next = live[i + 1];
+    if (!r.el) {
+      r.el = makeRow(r);
+      if (prev && prev.el) prev.el.after(r.el); else list.prepend(r.el);
+      if (!c.first) r.el.classList.add('enter');
+      added = true;
+      if (r.from === api.uid) addedMine = true;
+    }
+    // 같은 사람이 1분 안에 연달아 보낸 말풍선은 붙여서 묶음으로
+    const joinPrev = prev && prev.from === r.from && gap(prev, r) < 60000;
+    const joinNext = next && next.from === r.from && gap(r, next) < 60000;
+    r.el.classList.toggle('grouped', !!joinPrev);
+    r.el.classList.toggle('tail', !joinNext);
+    r.isTail = !joinNext;
+  });
+  c.live = live;
+  // '지난 메모' 말풍선: 묶인 메시지 중 가장 오래된 것 자리에 하나만 표시
+  c.heldCount = held.length;
+  if (held.length) {
+    if (!c.heldEl) { c.heldEl = makeHeldRow(); added = true; }
+    const anchor = live.find(r => r.id > held[0].id && r.el);
+    if (anchor) { if (c.heldEl.nextSibling !== anchor.el) list.insertBefore(c.heldEl, anchor.el); }
+    else if (list.lastElementChild !== c.heldEl) list.append(c.heldEl);
+    c.heldEl.querySelector('.cap').textContent = `메모 ${held.length}개 · 눌러서 확인`;
+  } else if (c.heldEl) { c.heldEl.remove(); c.heldEl = null; }
+  updateMeta();
+  if (added && (c.first || addedMine || nearBottom)) scrollBottom(!c.first);
+  c.first = false;
+}
+
+function makeHeldRow() {
+  const row = document.createElement('div');
+  row.className = 'row them tail held-row';
+  const b = document.createElement('button');
+  b.className = 'bubble held'; b.type = 'button';
+  b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
+  b.append(document.createTextNode('지난 메모'));
+  b.addEventListener('click', openHeld);
+  const cap = document.createElement('div'); cap.className = 'cap';
+  row.append(b, cap);
+  return row;
+}
+async function checkRoomPassword(c, pw) {
+  const { token } = await keysFromMaster(await deriveMaster(pw, c.meta.salt, c.meta.iter || ITER));
+  return token === c.token;
+}
+function openHeld() {
+  const c = chat; if (!c || !c.heldCount) return;
+  openSheet({
+    title: '지난 메모', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '확인',
+    onOk: async v => {
+      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      if (chat !== c) return null;
+      const now = api.serverNow();
+      for (const r of c.recs.values()) if (r.inSnap && isHeld(c, r, now)) c.revealed.add(r.id);
+      render(); markRead();                                   // 지금부터 읽음 → 20초 뒤 삭제
+      return null;
+    },
+  });
+}
+
+function makeRow(r) {
+  const row = document.createElement('div');
+  row.className = 'row ' + (r.from === api.uid ? 'me' : 'them');
+  const b = document.createElement('div');
+  b.className = 'bubble' + (r.bad ? ' bad' : '') + (!r.bad && EMOJI_ONLY.test(r.text) ? ' jumbo' : '');
+  b.textContent = r.text;                       // textContent → HTML 주입 불가
+  const cap = document.createElement('div'); cap.className = 'cap'; cap.hidden = true;
+  row.append(b, cap);
+  r.capEl = cap;
+  return row;
+}
+
+// 묶음의 마지막 말풍선 아래: 시간 · 전송됨 / 읽음 · 남은 초
+function updateMeta() {
+  const c = chat; if (!c) return;
+  const now = api.serverNow();
+  for (const r of c.live) {
+    if (!r.el) continue;
+    const mine = r.from === api.uid;
+    let t = '';
+    if (r.readAt) {
+      const left = Math.max(0, Math.ceil((r.readAt + TTL - now) / 1000));
+      r.el.classList.toggle('fading', left <= 3);
+      if (r.isTail) t = fmtTime.format(new Date(r.sentAt)) + ' · ' + (mine ? '읽음 · ' : '') + left + '초';
+    } else if (r.isTail) t = fmtTime.format(new Date(r.sentAt)) + (mine ? ' · 전송됨' : '');
+    if (r.capEl.textContent !== t) r.capEl.textContent = t;
+    r.capEl.hidden = !t;
+  }
+}
+
+function vanish(r) {
+  r.leaving = true;
+  const el = r.el;
+  el.style.height = el.offsetHeight + 'px';
+  el.classList.add('leaving');
+  setTimeout(() => { el.style.height = '0px'; el.style.marginTop = '0px'; }, 300);
+  setTimeout(() => {
+    el.remove();
+    if (r.el === el) r.el = null;
+    r.leaving = false;
+    if (!r.inSnap && chat) chat.recs.delete(r.id);
+  }, 540);
+}
+function scrollBottom(smooth) {
+  requestAnimationFrame(() => scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }));
+}
+
+// 0.5초마다: 남은 시간 갱신 + 만료된 메시지 삭제
+function tick() {
+  const c = chat; if (!c) return;
+  const now = api.serverNow();
+  let changed = false;
+  for (const r of c.recs.values()) {
+    if (!expired(r, now)) continue;
+    if (r.el && !r.leaving) changed = true;
+    // 서버 삭제는 받는 쪽이 먼저, 보낸 쪽은 3초 늦게(받는 쪽이 창을 닫았을 때 대비)
+    const grace = r.from === api.uid ? 3000 : 0;
+    if (r.inSnap && !r.removing && now >= r.readAt + TTL + grace) {
+      r.removing = true;
+      api.remove(c.slug, r.id).catch(() => setTimeout(() => { r.removing = false; }, 4000));
+    }
+  }
+  let heldNow = 0;
+  for (const r of c.recs.values()) if (r.inSnap && r.text !== null && isHeld(c, r, now)) heldNow++;
+  if (changed || heldNow !== c.heldCount) render(); else updateMeta();
+  markRead();                                   // 실패한 읽음 표시 재시도
+}
+
+// 화면에 보이는 상태일 때만 '읽음' 처리 → 그때부터 삭제 카운트다운 시작
+function markRead() {
+  const c = chat;
+  if (!c || document.visibilityState !== 'visible' || album || c.lettersOpen) return;
+  const now = api.serverNow();
+  for (const r of c.recs.values()) {
+    if (r.from === api.uid || r.readAt || !r.inSnap || r.text === null || r.marking) continue;
+    if (isHeld(c, r, now)) continue;                          // '지난 메모'는 펼치기 전까지 읽지 않음
+    r.marking = true;
+    api.markRead(c.slug, r.id).catch(() => { r.marking = false; });
+  }
+}
+document.addEventListener('visibilitychange', () => { if (chat) render(); markRead(); });
+addEventListener('pageshow', markRead);
+
+/* ---------- 입력창 ---------- */
+// 전송 직후 키보드(특히 안드로이드·iOS 한글)가 조합 중이던 마지막 글자를 다시 넣는 경우만 지움.
+// 보낸 글의 끝부분과 같은 글자가 0.5초 안에 다시 들어올 때만 해당 → 새로 치는 글은 절대 건드리지 않음
+let ghost = null;
+input.enterKeyHint = coarse ? 'enter' : 'send';
+function autosize() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+  sendBtn.disabled = !input.value.trim();
+}
+input.addEventListener('input', () => {
+  if (ghost) {
+    const v = input.value.trim();
+    if (Date.now() < ghost.until && v && ghost.text.endsWith(v)) input.value = '';
+    else if (v || Date.now() >= ghost.until) ghost = null;
+  }
+  autosize();
+});
+input.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey || coarse) return;   // 모바일: 엔터 = 줄바꿈
+  if (e.isComposing || e.keyCode === 229) return;          // 한글 조합 중 중복 전송 방지
+  e.preventDefault(); send();
+});
+sendBtn.addEventListener('pointerdown', e => e.preventDefault()); // 키보드 유지
+sendBtn.addEventListener('click', send);
+async function send() {
+  const c = chat, text = input.value.trim();
+  if (!c || !text) return;
+  input.value = ''; autosize();
+  ghost = { text, until: Date.now() + 500 };
+  try { await api.send(c.slug, await seal(c.key, c.slug, text)); }
+  catch (e) {
+    console.warn(e);
+    if (chat === c && !input.value) { input.value = text; autosize(); }
+    toast('보내지 못했어요');
+  }
+}
+$('#h-back').addEventListener('click', () => { if (chat) ss.del('k:' + chat.slug); navigate(''); });
+$('#h-link').addEventListener('click', () => { if (chat) copy(linkFor(chat.slug)); });
+
+/* =========================================================
+   편지: 지우기 전까지 무기한 보관 (제목 40자 · 본문 1000자, 제목·본문 모두 방 키로 암호화)
+   채팅 화면 오른쪽 위 편지 아이콘 → 목록(제목·날짜) → 열람 / 쓰기
+   ========================================================= */
+const LETTER_MAX = 1000, TITLE_MAX = 40;
+const fmtLetter = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtLetterDay = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+const openedKey = s => 'letters-opened:' + s;
+function getOpened(s) { try { return new Set(JSON.parse(localStorage.getItem(openedKey(s)) || '[]')); } catch { return new Set(); } }
+function saveOpened(c) {
+  const ids = c.lettersLoaded ? [...c.opened].filter(id => c.letters.some(x => x.id === id)) : [...c.opened];
+  try { localStorage.setItem(openedKey(c.slug), JSON.stringify(ids)); } catch {}
+}
+const autoTitle = b => { const line = (b.trim().split('\n')[0] || '').trim(); return line ? (line.length > 24 ? line.slice(0, 24) + '…' : line) : '제목 없음'; };
+function parseLetter(text) {
+  if (text == null) return { title: '열 수 없는 편지', body: '이 편지를 열 수 없어요', bad: true };
+  try { const o = JSON.parse(text); if (o && typeof o.b === 'string') return { title: (o.t || '').trim() || autoTitle(o.b), body: o.b }; } catch {}
+  return { title: autoTitle(text), body: text };                     // 제목 없이 저장된 이전 편지
+}
+const isUnread = (c, x) => x.from !== api.uid && !c.opened.has(x.id);
+
+async function ingestLetters(c, items) {
+  const list = items.filter(x => x && x.iv && x.ct).sort((a, b) => (b.at || 0) - (a.at || 0) || (a.id < b.id ? 1 : -1));
+  await Promise.all(list.map(async x => {
+    if (c.letterData.has(x.id)) return;
+    let text = null;
+    try { text = await unseal(c.key, `${c.slug}/letter/${x.id}`, x.iv, x.ct); } catch {}
+    c.letterData.set(x.id, parseLetter(text));
+  }));
+  if (chat !== c) return;
+  c.letters = list; c.lettersLoaded = true;
+  if (c.viewing && !list.some(x => x.id === c.viewing)) closeLetter();   // 보고 있던 편지가 지워짐
+  renderLetterList(c);
+  $('#lt-dot').hidden = !list.some(x => isUnread(c, x));
+}
+
+function renderLetterList(c) {
+  const box = $('#ls-list');
+  box.replaceChildren(...c.letters.map(x => {
+    const d = c.letterData.get(x.id), mine = x.from === api.uid;
+    const it = document.createElement('button');
+    it.className = 'ls-item' + (isUnread(c, x) ? ' unread' : '');
+    const dot = document.createElement('i'); dot.className = 'ls-new';
+    const main = document.createElement('div'); main.className = 'ls-main';
+    const t = document.createElement('div'); t.className = 'ls-title'; t.textContent = d.title;   // textContent → HTML 주입 불가
+    const m = document.createElement('div'); m.className = 'ls-meta';
+    const who = document.createElement('span'); who.textContent = mine ? '내가 쓴 편지' : '받은 편지'; if (mine) who.className = 'mine';
+    m.append(who, ' · ' + fmtLetterDay.format(new Date(x.at || Date.now())));
+    main.append(t, m);
+    it.insertAdjacentHTML('beforeend', '');
+    it.append(dot, main);
+    it.insertAdjacentHTML('beforeend', '<svg width="8" height="14" viewBox="0 0 8 14"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    it.addEventListener('click', () => openLetter(x.id));
+    return it;
+  }));
+  box.hidden = !c.letters.length;
+  $('#ls-empty').hidden = c.letters.length > 0;
+  $('#ls-sub').textContent = c.letters.length ? `편지 ${c.letters.length}통` : '';
+}
+
+function openLetters() {
+  const c = chat; if (!c) return;
+  c.lettersOpen = true;
+  renderLetterList(c);
+  $('#v-letters').hidden = false;
+}
+function closeLetters() {
+  const c = chat;
+  $('#v-letters').hidden = true;
+  if (c) { c.lettersOpen = false; markRead(); }
+}
+function openLetter(id) {
+  const c = chat; if (!c) return;
+  const x = c.letters.find(y => y.id === id), d = c.letterData.get(id); if (!x || !d) return;
+  c.viewing = id;
+  $('#lv-title').textContent = d.title;
+  $('#lv-meta').textContent = `${x.from === api.uid ? '내가 쓴 편지' : '받은 편지'} · ${fmtLetter.format(new Date(x.at || Date.now()))}`;
+  $('#lv-body').textContent = d.body;
+  $('#v-letter').hidden = false;
+  $('#v-letter .album-scroll').scrollTop = 0;
+  if (isUnread(c, x)) { c.opened.add(id); saveOpened(c); }
+  renderLetterList(c);
+  $('#lt-dot').hidden = !c.letters.some(y => isUnread(c, y));
+}
+function closeLetter() { if (chat) chat.viewing = null; $('#v-letter').hidden = true; }
+function hideLetterScreens() { $('#v-write').hidden = true; $('#v-letter').hidden = true; $('#v-letters').hidden = true; wrTitle.value = ''; wrText.value = ''; }
+
+// 편지도 앨범처럼 채팅방 비밀번호를 다시 입력해야 열림
+$('#h-letters').addEventListener('click', () => {
+  const c = chat; if (!c) return;
+  openSheet({
+    title: '편지', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기',
+    onOk: async v => {
+      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      if (chat !== c) return null;
+      openLetters(); return null;
+    },
+  });
+});
+$('#ls-close').addEventListener('click', closeLetters);
+$('#lv-close').addEventListener('click', closeLetter);
+$('#lv-del').addEventListener('click', () => {
+  const c = chat, id = c && c.viewing; if (!id) return;
+  openSheet({
+    title: '편지 삭제', noInput: true, danger: true, okLabel: '삭제',
+    text: '이 편지를 지울까요? 두 사람 모두에게서 지워지고 되돌릴 수 없어요.',
+    onOk: async () => { await api.deleteLetter(c.slug, id); closeLetter(); toast('편지를 지웠어요'); return null; },
+  });
+});
+
+/* ---------- 편지 쓰기 ---------- */
+const wrTitle = $('#wr-title'), wrText = $('#wr-text'), wrSend = $('#wr-send'), wrCount = $('#wr-count');
+function updateWriteCount() {
+  const n = wrText.value.length;
+  wrCount.textContent = `${n} / ${LETTER_MAX}`;
+  wrCount.classList.toggle('full', n >= LETTER_MAX);
+  wrSend.disabled = !wrText.value.trim();
+}
+wrText.addEventListener('input', updateWriteCount);
+$('#ls-write').addEventListener('click', () => {
+  if (!chat) return;
+  wrTitle.value = ''; wrText.value = ''; updateWriteCount();
+  $('#v-write').hidden = false;
+  setTimeout(() => wrTitle.focus(), 60);
+});
+function closeWrite(force) {
+  if (!force && (wrText.value.trim() || wrTitle.value.trim())) {
+    return openSheet({ title: '작성 중인 편지', text: '쓰던 내용을 버릴까요?', noInput: true, danger: true, okLabel: '버리기',
+      onOk: async () => { closeWrite(true); return null; } });
+  }
+  $('#v-write').hidden = true; wrTitle.value = ''; wrText.value = ''; updateWriteCount();
+}
+$('#wr-cancel').addEventListener('click', () => closeWrite(false));
+wrSend.addEventListener('click', async () => {
+  const c = chat, body = wrText.value.trim().slice(0, LETTER_MAX), title = wrTitle.value.trim().slice(0, TITLE_MAX);
+  if (!c || !body) return;
+  busy(wrSend, true, '보내는 중…');
+  try {
+    const id = api.newLetterId(c.slug);
+    const m = await seal(c.key, `${c.slug}/letter/${id}`, JSON.stringify({ t: title, b: body }));
+    await api.addLetter(c.slug, id, m);
+    closeWrite(true);
+    toast('편지를 보냈어요');
+  } catch (err) {
+    console.warn(err);
+    toast(isDenied(err) ? '저장 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '편지를 보내지 못했어요', 3500);
+  } finally { busy(wrSend, false); updateWriteCount(); }
+});
+
+/* =========================================================
+   사진 보내기: 원본 그대로(압축 없음) 방 키로 암호화 → 1MB 조각으로 나눠 업로드
+   → 앨범에 자동 저장, 채팅에는 "(사진)"만 표시
+   (앨범 목록용 작은 미리보기만 따로 만들어 둠 — 목록을 열 때 원본을 다 받지 않도록)
+   ========================================================= */
+const HOLD_MS = 5 * 60 * 1000;   // 받은 뒤 5분 넘게 안 읽은 메시지는 '지난 메모'로 묶음
+const MAX_PICK = 10, CHUNK = 1000000, MAX_FILE = 20 * 1024 * 1024;
+const ALBUM_LIMIT = 1024 * 1024 * 1024;                          // 무료 요금제 저장 한도 1GB
+const pct = n => { const v = (n / ALBUM_LIMIT) * 100; return v > 0 && v < 0.1 ? '0.1% 미만' : v.toFixed(1) + '%'; };
+async function decodeImage(file) {
+  if (window.createImageBitmap) {
+    try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src: b, w: b.width, h: b.height, done: () => b.close && b.close() }; } catch {}
+  }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new UserError('이 사진 형식은 열 수 없어요'); }
+  return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+}
+const toJpeg = (cv, q) => new Promise((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error('미리보기 만들기 실패'))), 'image/jpeg', q));
+async function makeThumb(file) {
+  const im = await decodeImage(file);
+  try {
+    const T = 300, side = Math.min(im.w, im.h);
+    const tc = document.createElement('canvas'); tc.width = tc.height = T;
+    const tg = tc.getContext('2d'); tg.fillStyle = '#fff'; tg.fillRect(0, 0, T, T); tg.imageSmoothingQuality = 'high';
+    tg.drawImage(im.src, (im.w - side) / 2, (im.h - side) / 2, side, side, 0, 0, T, T);
+    const tb = await toJpeg(tc, 0.72); tc.width = tc.height = 0;
+    return { bytes: new Uint8Array(await tb.arrayBuffer()), w: im.w, h: im.h };
+  } finally { im.done(); }
+}
+async function uploadPhoto(c, file, onProgress) {
+  if (file.size > MAX_FILE) throw new UserError('20MB가 넘는 사진은 올릴 수 없어요');
+  const thumb = await makeThumb(file);                            // 열 수 없는 형식이면 여기서 걸러짐
+  const original = new Uint8Array(await file.arrayBuffer());      // 원본 그대로
+  const pid = api.newPhotoId(c.slug);
+  const f = await sealBytes(c.key, `${c.slug}/photo/${pid}`, original);
+  const t = await sealBytes(c.key, `${c.slug}/thumb/${pid}`, thumb.bytes);
+  const parts = Math.ceil(f.ct.length / CHUNK);
+  try {
+    for (let i = 0; i < parts; i++) {
+      await api.putChunk(c.slug, pid, i, f.ct.slice(i * CHUNK, (i + 1) * CHUNK));
+      onProgress && onProgress((i + 1) / parts);
+    }
+    await api.addPhoto(c.slug, pid, { iv: f.iv, tiv: t.iv, parts, w: thumb.w, h: thumb.h, bytes: f.ct.length + t.ct.length, type: (file.type || 'image/jpeg').slice(0, 40) }, t.ct);
+  } catch (err) {
+    api.deletePhoto(c.slug, pid).catch(() => {});                 // 중간에 실패하면 올라간 조각 정리
+    throw err;
+  }
+}
+$('#attach').addEventListener('click', () => { if (chat && !chat.uploading) $('#pick').click(); });
+$('#pick').addEventListener('change', async e => {
+  let files = [...e.target.files];
+  e.target.value = '';
+  const c = chat; if (!c || !files.length) return;
+  if (files.length > MAX_PICK) { files = files.slice(0, MAX_PICK); toast(`한 번에 ${MAX_PICK}장까지 올릴 수 있어요`); }
+  const need = files.reduce((n, f) => n + Math.ceil(f.size * 4 / 3) + 30000, 0);   // 암호화·저장 시 약 1.33배
+  if (c.usage + need > ALBUM_LIMIT) return toast(`앨범 용량이 부족해요 (현재 ${pct(c.usage)} 사용)`, 3500);
+  c.uploading = true; $('#attach').classList.add('busy');
+  let ok = 0, bad = 0, lastErr = null;
+  for (let i = 0; i < files.length; i++) {
+    const head = files.length > 1 ? `사진 올리는 중 ${i + 1}/${files.length}` : '사진 올리는 중';
+    toast(head + '…', 300000);
+    try { await uploadPhoto(c, files[i], f => toast(`${head} · ${Math.round(f * 100)}%`, 300000)); ok++; }
+    catch (err) { console.warn(err); bad++; lastErr = err; }
+    if (chat !== c) return;
+  }
+  c.uploading = false; $('#attach').classList.remove('busy');
+  if (ok) { try { await api.send(c.slug, await seal(c.key, c.slug, ok > 1 ? `(사진 ${ok}장)` : '(사진)')); } catch (err) { console.warn(err); } }
+  if (!ok && isDenied(lastErr)) return toast('저장 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요', 4000);
+  if (!ok && lastErr instanceof UserError) return toast(lastErr.message, 3500);
+  toast(bad ? (ok ? `${ok}장 저장 · ${bad}장은 올리지 못했어요` : '사진을 올리지 못했어요') : '앨범에 저장했어요', 2200);
+});
+
+/* ---------- 확인창 ---------- */
+let sheetCtx = null;
+function openSheet(o) {
+  sheetCtx = o;
+  $('#sh-title').textContent = o.title;
+  $('#sh-text').textContent = o.text;
+  const inp = $('#sh-input'), ok = $('#sh-ok');
+  inp.hidden = !!o.noInput;
+  inp.type = o.type || 'text'; inp.value = ''; inp.placeholder = o.placeholder || '';
+  inp.autocomplete = o.type === 'password' ? 'current-password' : 'off';
+  $('#sh-err').textContent = '';
+  ok.textContent = o.okLabel; ok.classList.toggle('danger', !!o.danger);
+  const upd = () => { ok.disabled = o.noInput ? false : o.enableWhen ? !o.enableWhen(inp.value) : !inp.value; };
+  inp.oninput = upd; upd();
+  $('#sheet').hidden = false;
+  setTimeout(() => (o.noInput ? ok : inp).focus(), 60);
+}
+function closeSheet() { $('#sheet').hidden = true; sheetCtx = null; $('#sh-input').value = ''; }
+$('#sh-cancel').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('#sh-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = sheetCtx, ok = $('#sh-ok');
+  if (!o || ok.disabled) return;
+  busy(ok, true, '확인 중…');
+  try {
+    const err = await o.onOk($('#sh-input').value);
+    if (err) { $('#sh-err').textContent = err; $('#sh-input').select(); } else closeSheet();
+  } catch (err2) { $('#sh-err').textContent = '실패했어요: ' + (err2.message || err2); }
+  finally { busy(ok, false); }
+});
+
+/* =========================================================
+   공용 앨범: 채팅방 비밀번호를 다시 입력해야 열림 · 보기 전용
+   ========================================================= */
+let album = null, viewer = null;
+const fmtDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+$('#h-album').addEventListener('click', () => {
+  const c = chat; if (!c) return;
+  openSheet({
+    title: '앨범', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기',
+    onOk: async v => {
+      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      if (chat !== c) return null;
+      openAlbum(); return null;
+    },
+  });
+});
+
+function openAlbum() {
+  const c = chat; if (!c || album) return;
+  const a = album = { c, items: [], cells: new Map(), thumbs: new Map(), full: new Map() };
+  $('#al-grid').replaceChildren();
+  $('#al-sub').textContent = '';
+  $('#v-album').hidden = false;
+  a.io = new IntersectionObserver(ents => {
+    for (const en of ents) if (en.isIntersecting) { a.io.unobserve(en.target); loadThumb(a, en.target.dataset.pid); }
+  }, { root: $('#al-scroll'), rootMargin: '400px 0px' });
+  a.unsub = api.watchAlbum(c.slug, (items, err) => {
+    if (album !== a) return;
+    if (!items) { toast(isDenied(err) ? '앨범 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '앨범을 불러오지 못했어요', 4000); console.warn(err); return; }
+    renderAlbum(a, items);
+  });
+}
+function closeAlbum() {
+  const a = album; if (!a) return;
+  closeViewer();
+  try { a.unsub && a.unsub(); } catch {}
+  a.io.disconnect();
+  for (const p of [...a.thumbs.values(), ...a.full.values()]) p.then(b => b && b.close && b.close(), () => {});
+  album = null;
+  $('#v-album').hidden = true;
+  $('#al-grid').replaceChildren();
+  markRead();
+}
+$('#al-close').addEventListener('click', closeAlbum);
+
+function renderAlbum(a, items) {
+  a.items = items.filter(x => x && x.iv).sort((x, y) => (y.at || 0) - (x.at || 0) || (x.id < y.id ? 1 : -1));
+  const total = a.items.reduce((n, x) => n + (x.bytes || 0), 0), ratio = total / ALBUM_LIMIT;
+  const sub = $('#al-sub'), bar = $('#al-usage');
+  sub.textContent = `사진 ${a.items.length}장 · 전체 용량(1GB)의 ${pct(total)} 사용`;
+  sub.classList.toggle('warn', ratio >= 0.9); bar.classList.toggle('warn', ratio >= 0.9);
+  bar.firstElementChild.style.width = Math.min(100, ratio * 100) + '%';
+  $('#al-empty').hidden = a.items.length > 0;
+  $('#al-wipe').disabled = !a.items.length;
+  const grid = $('#al-grid'), keep = new Set(a.items.map(x => x.id));
+  for (const [pid, el] of a.cells) if (!keep.has(pid)) { el.remove(); a.cells.delete(pid); a.thumbs.delete(pid); a.full.delete(pid); }
+  a.items.forEach((it, i) => {
+    let el = a.cells.get(it.id);
+    if (!el) {
+      el = document.createElement('button'); el.className = 'ph'; el.dataset.pid = it.id; el.setAttribute('aria-label', '사진 보기');
+      const cv = document.createElement('canvas'); cv.width = cv.height = 300; el.append(cv);
+      el.addEventListener('click', () => openViewer(a.items.findIndex(x => x.id === it.id)));
+      a.cells.set(it.id, el); a.io.observe(el);
+    }
+    if (grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null);
+  });
+  if (viewer) {
+    if (!a.items.length) closeViewer();
+    else { viewer.idx = Math.max(0, Math.min(viewer.idx, a.items.length - 1)); showPhoto(); }
+  }
+}
+function bitmapFrom(bytes, type, maxSide) {
+  const blob = new Blob([bytes], { type: type || 'image/jpeg' });
+  if (maxSide) {                                                  // 화면 표시용으로만 줄여서 그림 (저장된 원본은 그대로)
+    return createImageBitmap(blob, { imageOrientation: 'from-image' }).then(b => {
+      const k = maxSide / Math.max(b.width, b.height);
+      if (k >= 1) return b;
+      return createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'high' })
+        .then(r => { b.close && b.close(); return r; }, () => b);
+    });
+  }
+  return createImageBitmap(blob);
+}
+function loadThumb(a, pid) {
+  if (!a.thumbs.has(pid)) {
+    const it = a.items.find(x => x.id === pid);
+    a.thumbs.set(pid, (async () => {
+      const ct = await api.getThumb(a.c.slug, pid);
+      if (!ct || !it) return null;
+      return bitmapFrom(await unsealBytes(a.c.key, `${a.c.slug}/thumb/${pid}`, it.tiv, ct));
+    })());
+  }
+  a.thumbs.get(pid).then(b => {
+    const el = a.cells.get(pid); if (!b || !el || album !== a) return;
+    const cv = el.querySelector('canvas'); cv.getContext('2d').drawImage(b, 0, 0, 300, 300); cv.classList.add('on');
+  }, err => console.warn(err));
+}
+function getFull(a, it) {
+  if (!a.full.has(it.id)) {
+    a.full.set(it.id, (async () => {
+      const ct = await api.getPhoto(a.c.slug, it.id);
+      if (!ct) throw new Error('사진을 찾을 수 없어요');
+      const side = Math.ceil(Math.max(screen.width, screen.height) * Math.min(window.devicePixelRatio || 1, 3));
+      return bitmapFrom(await unsealBytes(a.c.key, `${a.c.slug}/photo/${it.id}`, it.iv, ct), it.type, Math.max(1600, side));
+    })());
+    while (a.full.size > 3) {                                       // 메모리 절약: 최근 3장만 보관
+      const [oldId, p] = a.full.entries().next().value;
+      a.full.delete(oldId); p.then(b => { if (b && b.close && !(viewer && viewer.bmp === b)) b.close(); }, () => {});
+    }
+  }
+  return a.full.get(it.id);
+}
+
+function openViewer(idx) {
+  if (!album || idx < 0) return;
+  viewer = { idx, seq: 0 };
+  $('#v-viewer').hidden = false;
+  showPhoto();
+}
+function closeViewer() {
+  if (!viewer) return;
+  viewer = null;
+  $('#v-viewer').hidden = true;
+  const cv = $('#vw-canvas'); cv.width = cv.height = 0;
+}
+async function showPhoto() {
+  const a = album, v = viewer; if (!a || !v) return;
+  const it = a.items[v.idx]; if (!it) return closeViewer();
+  const my = ++v.seq;
+  $('#vw-info').textContent = `${v.idx + 1} / ${a.items.length} · ${fmtDate.format(new Date(it.at))}`;
+  $('#vw-prev').disabled = v.idx <= 0;
+  $('#vw-next').disabled = v.idx >= a.items.length - 1;
+  $('#vw-spin').hidden = false;
+  try {
+    const bmp = await getFull(a, it);
+    if (viewer !== v || v.seq !== my) return;
+    v.bmp = bmp; drawViewer();
+  } catch (err) { console.warn(err); if (viewer === v) toast('사진을 열지 못했어요'); }
+  finally { if (viewer === v && v.seq === my) $('#vw-spin').hidden = true; }
+  for (const j of [v.idx + 1, v.idx - 1]) if (a.items[j]) getFull(a, a.items[j]).catch(() => {});   // 앞뒤 사진 미리 받기
+}
+function drawViewer() {
+  const v = viewer; if (!v || !v.bmp) return;
+  const cv = $('#vw-canvas'), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
+  const g = cv.getContext('2d'), b = v.bmp, k = Math.min(cv.width / b.width, cv.height / b.height);
+  const w = b.width * k, h = b.height * k;
+  g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
+  g.drawImage(b, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+}
+const step = d => { if (viewer && album && album.items[viewer.idx + d]) { viewer.idx += d; showPhoto(); } };
+$('#vw-del').addEventListener('click', () => {
+  const a = album, v = viewer; if (!a || !v) return;
+  const it = a.items[v.idx]; if (!it) return;
+  openSheet({
+    title: '사진 삭제', noInput: true, danger: true, okLabel: '삭제',
+    text: '이 사진을 지울까요? 두 사람 모두에게서 지워지고 되돌릴 수 없어요.',
+    onOk: async () => { await api.deletePhoto(a.c.slug, it.id); toast('사진을 지웠어요'); return null; },
+  });
+});
+$('#vw-close').addEventListener('click', closeViewer);
+$('#vw-prev').addEventListener('click', () => step(-1));
+$('#vw-next').addEventListener('click', () => step(1));
+let swipeX = null;
+$('#vw-shield').addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive: true });
+$('#vw-shield').addEventListener('touchend', e => {
+  if (swipeX == null) return;
+  const dx = e.changedTouches[0].clientX - swipeX; swipeX = null;
+  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+addEventListener('resize', () => { if (viewer) drawViewer(); });
+// 저장/다운로드 메뉴 차단 (길게 누르기·우클릭·끌어다 놓기)
+for (const id of ['#v-album', '#v-viewer']) {
+  $(id).addEventListener('contextmenu', e => e.preventDefault());
+  $(id).addEventListener('dragstart', e => e.preventDefault());
+}
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (viewer) closeViewer(); else if (album) closeAlbum(); else if (!$('#v-write').hidden) closeWrite(false); else if (!$('#v-letter').hidden) closeLetter(); else if (!$('#v-letters').hidden) closeLetters(); }
+  else if (viewer && e.key === 'ArrowRight') step(1);
+  else if (viewer && e.key === 'ArrowLeft') step(-1);
+});
+
+// 전체 삭제 (퀵 포맷) — '삭제'를 직접 입력해야 실행
+$('#al-wipe').addEventListener('click', () => {
+  const a = album; if (!a || !a.items.length) return;
+  openSheet({
+    title: '앨범 전체 삭제', danger: true, okLabel: '모두 삭제', type: 'text', placeholder: '삭제',
+    text: `사진 ${a.items.length}장을 모두 지울까요? 두 사람 모두에게서 지워지고 되돌릴 수 없어요. 계속하려면 아래에 ‘삭제’를 입력하세요.`,
+    enableWhen: v => v.trim() === '삭제',
+    onOk: async () => { await api.wipeAlbum(a.c.slug); closeViewer(); toast('앨범을 비웠어요'); return null; },
+  });
+});
+
+// iOS 키보드가 올라올 때 화면 높이 맞추기
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    if (document.body.dataset.view === 'chat') { window.scrollTo(0, 0); scrollBottom(false); }
+  };
+  vv.addEventListener('resize', fit);
+  fit();
+}
+
+/* =========================================================
+   시작
+   ========================================================= */
+function explainInit(e) {
+  const code = (e && e.code) || '', msg = (e && e.message) || String(e);
+  if (/configuration-not-found/.test(code)) return 'Firebase 콘솔 → 보안(Security) → Authentication에서 “시작하기”를 누르고, 로그인 방법에서 “익명”을 사용 설정해 주세요.';
+  if (/operation-not-allowed|admin-restricted/.test(code)) return 'Firebase 콘솔 → 보안(Security) → Authentication → 로그인 방법에서 “익명”을 사용 설정해 주세요.';
+  if (/api-key/.test(code)) return 'config.js의 Firebase 설정값(apiKey)을 확인해 주세요.';
+  if (/network/.test(code) || /fetch|dynamically imported|Importing a module/i.test(msg)) return '네트워크에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
+  if (/Database URL/i.test(msg)) return 'config.js에 databaseURL이 빠져 있어요. Realtime Database 주소를 넣어 주세요.';
+  return msg;
+}
+addEventListener('popstate', route);
+addEventListener('hashchange', route);
+(async () => {
+  try { await loadConfig(); }
+  catch (e) { console.error(e); return fail('config.js에 문법 오류가 있어요. 쉼표·괄호·따옴표를 확인해 주세요. (' + (e.message || e) + ')'); }
+  if (!window.crypto || !crypto.subtle) return fail('이 브라우저에서는 암호화 기능을 쓸 수 없어요. https 주소로 열었는지 확인해 주세요.');
+  try { api = DEMO ? demoBackend() : await firebaseBackend(); }
+  catch (e) { console.error(e); return fail(explainInit(e)); }
+  if (PRETTY) {                                  // …/#/room → …/room (보기 좋은 주소)
+    const s = location.hash.replace(/^#\/?/, '');
+    if (s) { try { history.replaceState(null, '', BASE + s); } catch {} }
+  }
+  route();
+})();
+</script>
+</body>
+</html>
