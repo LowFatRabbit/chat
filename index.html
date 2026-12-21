@@ -1565,6 +1565,31 @@ $('#v-viewer').addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - swipeX; swipeX = null;
   if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
 });
+// 안드로이드 크롬은 앱이 만든 이미지(blob)에 '이미지 다운로드' 메뉴를 보여주지 않음
+// → 안드로이드에서만 길게 누르면 '사진 저장' 창을 띄워 원본을 다운로드 폴더에 저장 (아이폰·PC는 기본 메뉴 그대로)
+const isAndroid = /Android/i.test(navigator.userAgent);
+const PHOTO_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic', 'image/heif': 'heif', 'image/avif': 'avif' };
+function photoName(it) {
+  const d = new Date(it.at || Date.now()), p = n => String(n).padStart(2, '0');
+  return `photo-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${PHOTO_EXT[it.type] || 'jpg'}`;
+}
+$('#vw-img').addEventListener('contextmenu', e => {
+  if (!isAndroid) return;
+  e.preventDefault();
+  const a = album, v = viewer; if (!a || !v || !v.url) return;
+  const it = a.items[v.idx]; if (!it) return;
+  const url = v.url;
+  openSheet({
+    title: '사진 저장', text: '이 사진을 휴대폰에 저장할까요?', noInput: true, okLabel: '저장',
+    onOk: async () => {
+      const link = document.createElement('a');
+      link.href = url; link.download = photoName(it); link.style.display = 'none';
+      document.body.append(link); link.click(); link.remove();
+      toast('다운로드 폴더에 저장했어요 · 갤러리에서도 볼 수 있어요', 3000);
+      return null;
+    },
+  });
+});
 // 앨범 목록(작은 미리보기)에서는 저장 메뉴를 막고, 사진을 크게 본 화면에서만 길게 눌러 저장
 $('#v-album').addEventListener('contextmenu', e => e.preventDefault());
 $('#v-album').addEventListener('dragstart', e => e.preventDefault());
