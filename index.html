@@ -151,8 +151,8 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- 앨범 (보기 전용: 저장·다운로드 메뉴 차단) ---------- */
-.album,.viewer{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.album canvas,.viewer canvas{pointer-events:none;-webkit-user-drag:none}
+.album{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.album canvas{pointer-events:none;-webkit-user-drag:none}
 .album{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg2)}
 .album-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
 .album-title{text-align:center;line-height:1.3}
@@ -173,10 +173,12 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .ph canvas.on{opacity:1}
 .album-empty{text-align:center;color:var(--sub);font-size:15px;margin-top:30vh}
 .viewer{position:fixed;inset:0;z-index:12;background:#000;color:#fff}
-.viewer canvas{position:absolute;inset:0;width:100%;height:100%}
-.vw-shield{position:absolute;inset:0}
+.viewer img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default}   /* 길게 눌러 저장 */
+.viewer img:not([src]){visibility:hidden}
 .vw-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 18px;background:linear-gradient(rgba(0,0,0,.55),transparent);font-size:13px}
 .vw-btn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;flex:none}
+.vw-right{display:flex;gap:8px}
+.vw-btn:disabled{opacity:.45}
 .vw-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
 .vw-nav.prev{left:10px}.vw-nav.next{right:10px}
 .vw-nav:disabled{opacity:0;pointer-events:none}
@@ -353,15 +355,16 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
   </div>
 </section>
 
-<!-- 사진 보기 (캔버스로만 그림 → 길게 눌러 저장 메뉴가 뜨지 않음) -->
+<!-- 사진 보기 (원본을 그대로 보여줌 → 길게 눌러 저장) -->
 <section id="v-viewer" class="viewer" hidden>
-  <canvas id="vw-canvas"></canvas>
-  <div class="vw-shield" id="vw-shield"></div>
+  <img id="vw-img" alt="사진" decoding="async">
   <div class="spinner vw-spin" id="vw-spin" hidden></div>
   <div class="vw-top">
     <button class="vw-btn" id="vw-close" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <span id="vw-info"></span>
-    <button class="vw-btn" id="vw-del" aria-label="이 사진 삭제"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="vw-right">
+      <button class="vw-btn" id="vw-del" aria-label="이 사진 삭제"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
   </div>
   <button class="vw-nav prev" id="vw-prev" aria-label="이전"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="vw-nav next" id="vw-next" aria-label="다음"><svg width="12" height="20" viewBox="0 0 12 20"><path d="m2 2 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1429,7 +1432,8 @@ function closeAlbum() {
   closeViewer();
   try { a.unsub && a.unsub(); } catch {}
   a.io.disconnect();
-  for (const p of [...a.thumbs.values(), ...a.full.values()]) p.then(b => b && b.close && b.close(), () => {});
+  for (const p of a.thumbs.values()) p.then(b => b && b.close && b.close(), () => {});
+  for (const p of a.full.values()) p.then(u => u && URL.revokeObjectURL(u), () => {});
   album = null;
   $('#v-album').hidden = true;
   $('#al-grid').replaceChildren();
@@ -1447,7 +1451,7 @@ function renderAlbum(a, items) {
   $('#al-empty').hidden = a.items.length > 0;
   $('#al-wipe').disabled = !a.items.length;
   const grid = $('#al-grid'), keep = new Set(a.items.map(x => x.id));
-  for (const [pid, el] of a.cells) if (!keep.has(pid)) { el.remove(); a.cells.delete(pid); a.thumbs.delete(pid); a.full.delete(pid); }
+  for (const [pid, el] of a.cells) if (!keep.has(pid)) { el.remove(); a.cells.delete(pid); a.thumbs.delete(pid); const f = a.full.get(pid); if (f) f.then(u => u && URL.revokeObjectURL(u), () => {}); a.full.delete(pid); }
   a.items.forEach((it, i) => {
     let el = a.cells.get(it.id);
     if (!el) {
@@ -1494,12 +1498,12 @@ function getFull(a, it) {
     a.full.set(it.id, (async () => {
       const ct = await api.getPhoto(a.c.slug, it.id);
       if (!ct) throw new Error('사진을 찾을 수 없어요');
-      const side = Math.ceil(Math.max(screen.width, screen.height) * Math.min(window.devicePixelRatio || 1, 3));
-      return bitmapFrom(await unsealBytes(a.c.key, `${a.c.slug}/photo/${it.id}`, it.iv, ct), it.type, Math.max(1600, side));
+      const bytes = await unsealBytes(a.c.key, `${a.c.slug}/photo/${it.id}`, it.iv, ct);
+      return URL.createObjectURL(new Blob([bytes], { type: it.type || 'image/jpeg' }));   // 원본 그대로 → 길게 눌러 저장하면 원본이 저장됨
     })());
     while (a.full.size > 3) {                                       // 메모리 절약: 최근 3장만 보관
       const [oldId, p] = a.full.entries().next().value;
-      a.full.delete(oldId); p.then(b => { if (b && b.close && !(viewer && viewer.bmp === b)) b.close(); }, () => {});
+      a.full.delete(oldId); p.then(u => { if (u && !(viewer && viewer.url === u)) URL.revokeObjectURL(u); }, () => {});
     }
   }
   return a.full.get(it.id);
@@ -1515,7 +1519,7 @@ function closeViewer() {
   if (!viewer) return;
   viewer = null;
   $('#v-viewer').hidden = true;
-  const cv = $('#vw-canvas'); cv.width = cv.height = 0;
+  $('#vw-img').removeAttribute('src');
 }
 async function showPhoto() {
   const a = album, v = viewer; if (!a || !v) return;
@@ -1526,21 +1530,20 @@ async function showPhoto() {
   $('#vw-next').disabled = v.idx >= a.items.length - 1;
   $('#vw-spin').hidden = false;
   try {
-    const bmp = await getFull(a, it);
+    const url = await getFull(a, it);
     if (viewer !== v || v.seq !== my) return;
-    v.bmp = bmp; drawViewer();
+    v.url = url;
+    const img = $('#vw-img');
+    if (img.getAttribute('src') !== url) {
+      await new Promise(res => {
+        img.onload = res;
+        img.onerror = () => { toast('이 기기에서 열 수 없는 사진 형식이에요'); res(); };
+        img.src = url;
+      });
+    }
   } catch (err) { console.warn(err); if (viewer === v) toast('사진을 열지 못했어요'); }
   finally { if (viewer === v && v.seq === my) $('#vw-spin').hidden = true; }
   for (const j of [v.idx + 1, v.idx - 1]) if (a.items[j]) getFull(a, a.items[j]).catch(() => {});   // 앞뒤 사진 미리 받기
-}
-function drawViewer() {
-  const v = viewer; if (!v || !v.bmp) return;
-  const cv = $('#vw-canvas'), dpr = Math.min(window.devicePixelRatio || 1, 3);
-  cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
-  const g = cv.getContext('2d'), b = v.bmp, k = Math.min(cv.width / b.width, cv.height / b.height);
-  const w = b.width * k, h = b.height * k;
-  g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high';
-  g.drawImage(b, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
 }
 const step = d => { if (viewer && album && album.items[viewer.idx + d]) { viewer.idx += d; showPhoto(); } };
 $('#vw-del').addEventListener('click', () => {
@@ -1556,18 +1559,15 @@ $('#vw-close').addEventListener('click', closeViewer);
 $('#vw-prev').addEventListener('click', () => step(-1));
 $('#vw-next').addEventListener('click', () => step(1));
 let swipeX = null;
-$('#vw-shield').addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive: true });
-$('#vw-shield').addEventListener('touchend', e => {
+$('#v-viewer').addEventListener('touchstart', e => { swipeX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('#v-viewer').addEventListener('touchend', e => {
   if (swipeX == null) return;
   const dx = e.changedTouches[0].clientX - swipeX; swipeX = null;
   if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
 });
-addEventListener('resize', () => { if (viewer) drawViewer(); });
-// 저장/다운로드 메뉴 차단 (길게 누르기·우클릭·끌어다 놓기)
-for (const id of ['#v-album', '#v-viewer']) {
-  $(id).addEventListener('contextmenu', e => e.preventDefault());
-  $(id).addEventListener('dragstart', e => e.preventDefault());
-}
+// 앨범 목록(작은 미리보기)에서는 저장 메뉴를 막고, 사진을 크게 본 화면에서만 길게 눌러 저장
+$('#v-album').addEventListener('contextmenu', e => e.preventDefault());
+$('#v-album').addEventListener('dragstart', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (viewer) closeViewer(); else if (album) closeAlbum(); else if (!$('#v-write').hidden) closeWrite(false); else if (!$('#v-letter').hidden) closeLetter(); else if (!$('#v-letters').hidden) closeLetters(); }
   else if (viewer && e.key === 'ArrowRight') step(1);
