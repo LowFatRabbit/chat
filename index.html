@@ -67,6 +67,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .mini-note{width:76px;height:76px;display:grid;place-items:center;background:linear-gradient(160deg,var(--lemon) 60%,var(--lemon-end));color:var(--ink);transform:rotate(-4deg);border-radius:2px 2px 8px 2px;box-shadow:0 1px 2px rgba(0,0,0,.1),3px 10px 14px -8px rgba(0,0,0,.35)}
 .title{font-size:24px;font-weight:700;margin:18px 0 4px;word-break:break-word}
 .sub{color:var(--sub);font-size:15px;margin:0 0 24px;word-break:break-all}
+.gate-note{color:var(--sub);font-size:14px;line-height:1.5;margin:-14px 0 18px;word-break:keep-all}
 .check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
 .linkbox{display:block;width:100%;background:var(--card);border:0;border-radius:12px;padding:16px;font-size:16px;color:var(--blue);word-break:break-all;text-align:center;margin-top:4px}
 .btns{display:flex;gap:10px;width:100%}.btns .btn{margin-top:10px}
@@ -183,6 +184,45 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .vw-nav.prev{left:10px}.vw-nav.next{right:10px}
 .vw-nav:disabled{opacity:0;pointer-events:none}
 .vw-spin{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;border-color:rgba(255,255,255,.25);border-top-color:#fff}
+/* ---------- 캘린더 ---------- */
+:root{--sun:#e5332a;--sat:#1f6fe5;--star:#f4b400}
+@media (prefers-color-scheme:dark){:root{--sun:#ff5b52;--sat:#5aa2ff;--star:#ffcc33}}
+.cal-nav{display:flex;align-items:center;gap:0}
+.cal-nav b{font-size:17px;min-width:104px;text-align:center;font-variant-numeric:tabular-nums}
+.cal-arrow{width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;padding:0}
+.cal-arrow:active{background:var(--field)}
+.cal-today{min-width:44px}
+.cal-today[hidden]{display:block!important;visibility:hidden}
+.cal-body{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto;padding:0 10px calc(env(safe-area-inset-bottom) + 12px);touch-action:pan-y}
+.cal-week{flex:none;display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:600;color:var(--sub);padding:2px 0 6px}
+.cal-week .sun{color:var(--sun)}.cal-week .sat{color:var(--sat)}
+.cal-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(60px,1fr);background:var(--card);border-radius:14px;overflow:hidden}
+.cal-cell{position:relative;min-width:0;border:0;border-top:.5px solid var(--sep);background:none;color:var(--text);padding:5px 1px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit}
+.cal-cell:nth-child(-n+7){border-top:0}
+.cal-cell.blank{pointer-events:none}
+.cal-cell:not(.blank):active{background:var(--bg2)}
+.cal-num{width:30px;height:30px;line-height:30px;border-radius:50%;font-size:16px;font-variant-numeric:tabular-nums;text-align:center}
+.cal-cell.sat .cal-num{color:var(--sat)}
+.cal-cell.sun .cal-num,.cal-cell.hol .cal-num{color:var(--sun)}
+.cal-cell.today .cal-num{background:var(--blue);color:#fff;font-weight:600}
+.cal-cell.today.sun .cal-num,.cal-cell.today.hol .cal-num{background:var(--sun);color:#fff}
+.cal-hol{max-width:100%;max-height:24px;font-size:9.5px;line-height:12px;color:var(--sun);text-align:center;word-break:keep-all;overflow:hidden;letter-spacing:-.05em}
+.cal-star{font-size:11px;line-height:12px;color:var(--star)}
+.dy-sub{color:var(--sun)!important}
+.dy-empty{text-align:center;color:var(--sub);font-size:15px;margin-top:22vh;line-height:1.6}
+.dy-empty .btn-inline{display:inline-block;margin-top:6px}
+.ev-bar{flex:none;width:4px;align-self:stretch;border-radius:2px;background:var(--blue);margin:2px 2px 2px 0}
+.ev-bar.theirs{background:var(--star)}
+.ev-times{flex:none;border-bottom:.5px solid var(--sep)}
+.ev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px 8px 18px;font-size:16px}
+.ev-row+.ev-row{border-top:.5px solid var(--sep)}
+.ev-row span{color:var(--sub);flex:none}
+.ev-row input{border:0;outline:0;background:var(--bg2);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;font-size:16px;min-width:0;max-width:62vw;font-variant-numeric:tabular-nums}
+.write-foot.ev-foot{display:flex;justify-content:space-between;gap:10px;text-align:left}
+.ev-status{color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ev-status.bad{color:var(--danger)}
+.ev-status.peer{color:var(--blue)}
+#ev-count.full{color:var(--danger)}
 /* 확인창 */
 .sheet-wrap{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet{width:100%;max-width:360px;background:var(--card);color:var(--text);border-radius:16px;padding:20px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -251,6 +291,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
     <div class="mini-note"><svg width="30" height="30" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></div>
     <h1 class="title">비밀번호를 입력하세요</h1>
     <p class="sub" id="g-link"></p>
+    <p class="gate-note" id="g-note" hidden></p>
     <form id="f-gate" class="full" autocomplete="off">
       <div class="group"><label class="cell"><span class="label">비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="필수"></label></div>
       <p class="error" id="g-err"></p>
@@ -284,6 +325,7 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
   <div class="chat-top">
     <button class="fab" id="h-back" aria-label="나가기"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="top-right">
+    <button class="fab" id="h-cal" aria-label="캘린더"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/></svg></button>
     <button class="fab" id="h-letters" aria-label="편지"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><i class="dot" id="lt-dot" hidden></i></button>
     <button class="fab" id="h-album" aria-label="앨범"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
     <button class="fab" id="h-link" aria-label="링크 복사"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -339,6 +381,52 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
   <input id="wr-title" maxlength="40" placeholder="제목" autocomplete="off">
   <textarea id="wr-text" maxlength="1000" placeholder="내용 (지우기 전까지 계속 남아요)"></textarea>
   <div class="write-foot" id="wr-count">0 / 1000</div>
+</section>
+
+<!-- 캘린더 (월) -->
+<section id="v-cal" class="overlay" hidden>
+  <header class="album-head">
+    <button class="fab" id="cl-close" aria-label="닫기"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="cal-nav">
+      <button class="cal-arrow" id="cl-prev" aria-label="이전 달"><svg width="10" height="16" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <b id="cl-title"></b>
+      <button class="cal-arrow" id="cl-next" aria-label="다음 달"><svg width="10" height="16" viewBox="0 0 12 20"><path d="m2 2 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <button class="txt-btn strong cal-today" id="cl-today">오늘</button>
+  </header>
+  <div class="cal-body" id="cl-body">
+    <div class="cal-week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+    <div class="cal-grid" id="cl-grid"></div>
+  </div>
+</section>
+
+<!-- 날짜별 일정 목록 -->
+<section id="v-day" class="overlay" style="z-index:11" hidden>
+  <header class="album-head">
+    <button class="fab" id="dy-close" aria-label="달력으로"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="album-title"><b id="dy-title"></b><span id="dy-sub" class="dy-sub"></span></div>
+    <button class="txt-btn strong" id="dy-add">추가</button>
+  </header>
+  <div class="album-scroll">
+    <div class="ls-wrap"><div class="ls-list" id="dy-list" hidden></div></div>
+    <div class="dy-empty" id="dy-empty" hidden>이 날은 일정이 없어요<br><button class="btn-inline" id="dy-add2">+ 일정 추가</button></div>
+  </div>
+</section>
+
+<!-- 일정 보기·편집 (두 사람이 동시에 고칠 수 있음 · 자동 저장) -->
+<section id="v-event" class="write" hidden>
+  <header class="write-head">
+    <button class="fab" id="ev-close" aria-label="완료"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <b id="ev-head">일정</b>
+    <button class="fab" id="ev-del" aria-label="일정 삭제"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </header>
+  <input id="ev-title" maxlength="40" placeholder="일정 제목" autocomplete="off">
+  <div class="ev-times">
+    <label class="ev-row"><span>시작</span><input type="datetime-local" id="ev-start"></label>
+    <label class="ev-row"><span>종료</span><input type="datetime-local" id="ev-end"></label>
+  </div>
+  <textarea id="ev-body" maxlength="1000" placeholder="내용 (두 사람이 함께 고칠 수 있어요)"></textarea>
+  <div class="write-foot ev-foot"><span class="ev-status" id="ev-status"></span><span id="ev-count">0 / 1000</span></div>
 </section>
 
 <!-- 앨범 -->
@@ -397,7 +485,7 @@ const SLUG_RE = /^[a-z0-9-]{2,40}$/;
 async function loadConfig() {
   try { await import(new URL('config.js?t=' + Date.now(), PAGE).href); }
   catch (e) { if (e && e.name !== 'TypeError') throw e; }   // TypeError = 파일 없음 → 데모 모드
-  CFG = Object.assign({ firebase: null, ttlSeconds: 20, prettyUrls: undefined }, window.CHAT_CONFIG || {});
+  CFG = Object.assign({ firebase: null, ttlSeconds: 20, prettyUrls: undefined, lockMinutes: 5 }, window.CHAT_CONFIG || {});
   TTL = Math.min(Math.max(Number(CFG.ttlSeconds) || 20, 5), 120) * 1000;
   DEMO = !(CFG.firebase && CFG.firebase.apiKey && !/^YOUR|^여기/.test(CFG.firebase.apiKey));
   PRETTY = /^https?:$/.test(location.protocol) && (CFG.prettyUrls ?? location.hostname.endsWith('github.io'));
@@ -421,6 +509,27 @@ const ss = {
   del(k) { try { sessionStorage.removeItem(k); } catch {} },
 };
 class UserError extends Error {}
+class WrongPassword extends UserError {}
+// 비밀번호를 5번 틀리면 1분 동안 입력 차단 (방마다, 이 기기 기준 · 새로고침해도 유지)
+const FAIL_MAX = 5, FAIL_LOCK_MS = 60 * 1000;
+const failKey = s => 'pwfail:' + s;
+function failState(s) { try { return JSON.parse(localStorage.getItem(failKey(s))) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } }
+function saveFail(s, st) { try { localStorage.setItem(failKey(s), JSON.stringify(st)); } catch {} }
+const lockedFor = s => Math.max(0, (failState(s).until || 0) - Date.now());
+function noteFail(s) {
+  const st = failState(s);
+  if ((st.until || 0) > Date.now()) return;
+  st.n = (st.n || 0) + 1;
+  if (st.n >= FAIL_MAX) { st.n = 0; st.until = Date.now() + FAIL_LOCK_MS; }
+  saveFail(s, st);
+}
+const noteSuccess = s => saveFail(s, { n: 0, until: 0 });
+const lockMsg = ms => `비밀번호를 ${FAIL_MAX}번 틀려서 ${Math.ceil(ms / 1000)}초 동안 입력할 수 없어요.`;
+function wrongMsg(s) {
+  const ms = lockedFor(s); if (ms) return lockMsg(ms);
+  const left = FAIL_MAX - (failState(s).n || 0);
+  return `비밀번호가 맞지 않아요. ${left}번 더 틀리면 1분 동안 입력할 수 없어요.`;
+}
 const isDenied = e => !!e && (e.code === 'PERMISSION_DENIED' || /permission/i.test(e.message || ''));
 const coarse = matchMedia('(pointer: coarse)').matches;
 
@@ -524,6 +633,22 @@ async function firebaseBackend() {
       }, err => cb(null, err));
     },
     async deleteLetter(s, id) { await D.remove(r(`${room(s)}/letters/${id}`)); },
+    // 일정: 버전(v)이 정확히 1 올라갈 때만 저장됨 → 두 사람이 동시에 고쳐도 서로 덮어쓰지 않고 합칠 수 있음
+    newEventId(s) { return D.push(r(`${room(s)}/events`)).key; },
+    async putEvent(s, id, e) {
+      const ref = r(`${room(s)}/events/${id}`);
+      if (e.v === 1) await D.set(ref, { by: uid, at: TS(), up: TS(), ub: uid, v: 1, iv: e.iv, ct: e.ct });
+      else await D.update(ref, { up: TS(), ub: uid, v: e.v, iv: e.iv, ct: e.ct });   // by·at은 그대로 둠
+    },
+    async getEvent(s, id) { const snap = await D.get(r(`${room(s)}/events/${id}`)); return snap.exists() ? { id, ...snap.val() } : null; },
+    watchEvents(s, cb) {
+      return D.onValue(r(`${room(s)}/events`), snap => {
+        const list = [];
+        snap.forEach(c => { list.push({ id: c.key, ...c.val() }); });
+        cb(list);
+      }, err => cb(null, err));
+    },
+    async deleteEvent(s, id) { await D.remove(r(`${room(s)}/events/${id}`)); },
     watchAlbum(s, cb) {
       return D.onValue(r(`${room(s)}/album`), snap => {
         const list = [];
@@ -629,6 +754,24 @@ function demoBackend() {
       return () => listeners.delete(l);
     },
     async deleteLetter(s, id) { if (!isMember(s) || !get(P(s) + 'letter:' + id)) throw denied(); del(P(s) + 'letter:' + id); fire(s); },
+    newEventId() { return Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, ''); },
+    async putEvent(s, id, e) {                                   // Firebase 규칙과 같은 버전 검사
+      if (!isMember(s)) throw denied();
+      const k = P(s) + 'event:' + id, cur = get(k), now = Date.now();
+      if (e.v === 1 ? !!cur : (!cur || cur.v !== e.v - 1)) throw denied();
+      set(k, { by: e.v === 1 ? uid : cur.by, at: e.v === 1 ? now : cur.at, up: now, ub: uid, v: e.v, iv: e.iv, ct: e.ct }); fire(s);
+    },
+    async getEvent(s, id) { if (!isMember(s)) throw denied(); const x = get(P(s) + 'event:' + id); return x ? { id, ...x } : null; },
+    watchEvents(s, cb) {
+      const l = { s, run() {
+        if (!isMember(s)) return cb(null, denied());
+        const pre = P(s) + 'event:';
+        cb(keys(pre).map(k => ({ id: k.slice(pre.length), ...get(k) })));
+      } };
+      listeners.add(l); setTimeout(() => l.run());
+      return () => listeners.delete(l);
+    },
+    async deleteEvent(s, id) { if (!isMember(s) || !get(P(s) + 'event:' + id)) throw denied(); del(P(s) + 'event:' + id); fire(s); },
     async deletePhoto(s, pid) {
       if (!isMember(s)) throw denied();
       del(P(s) + 'album:' + pid); del(P(s) + 'thumb:' + pid);
@@ -833,26 +976,51 @@ $('#m-create').addEventListener('click', () => { const s = missingSlug; navigate
 
 /* ---------- 입장 (비밀번호) ---------- */
 let gateCtx = null;
-function showGate(slug, meta) {
+let gateTimer = null;
+function showGate(slug, meta, note) {
   show('gate');
   gateCtx = { slug, meta };
   $('#g-link').textContent = shortLink(slug);
+  $('#g-note').textContent = note || ''; $('#g-note').hidden = !note;
   $('#g-err').textContent = '';
   $('#g-pw').value = '';
-  if (!coarse) setTimeout(() => $('#g-pw').focus(), 30);
+  gateLockUI(slug);
+  if (!coarse && !lockedFor(slug)) setTimeout(() => $('#g-pw').focus(), 30);
+}
+// 차단 중이면 입력창·버튼을 잠그고 남은 시간을 보여줌
+function gateLockUI(slug) {
+  clearInterval(gateTimer);
+  const pw = $('#g-pw'), btn = $('#g-submit'), err = $('#g-err');
+  const step = () => {
+    const ms = lockedFor(slug);
+    const still = gateCtx && gateCtx.slug === slug && document.body.dataset.view === 'gate';
+    if (!ms || !still) {
+      clearInterval(gateTimer);
+      if (still) { pw.disabled = false; btn.disabled = false; if (err.dataset.lock) { err.textContent = ''; delete err.dataset.lock; } }
+      return;
+    }
+    pw.value = ''; pw.disabled = true; btn.disabled = true; err.textContent = lockMsg(ms); err.dataset.lock = '1';
+  };
+  pw.disabled = false; btn.disabled = false;
+  step();
+  if (lockedFor(slug)) gateTimer = setInterval(step, 500);
 }
 $('#f-gate').addEventListener('submit', async e => {
   e.preventDefault();
   const pw = $('#g-pw').value; if (!pw || !gateCtx) return;
   const { slug, meta } = gateCtx, btn = $('#g-submit'), my = routeSeq;
+  if (lockedFor(slug)) return gateLockUI(slug);
   $('#g-err').textContent = '';
   busy(btn, true, '확인 중…');
   try {
     const master = await deriveMaster(pw, meta.salt, meta.iter || ITER);
     await unlock(slug, meta, master, my);
+    noteSuccess(slug);
   } catch (e2) {
-    $('#g-err').textContent = e2 instanceof UserError ? e2.message : '입장하지 못했어요: ' + (e2.message || e2);
+    if (e2 instanceof WrongPassword) { noteFail(slug); $('#g-err').textContent = wrongMsg(slug); $('#g-pw').select(); }
+    else $('#g-err').textContent = e2 instanceof UserError ? e2.message : '입장하지 못했어요: ' + (e2.message || e2);
   } finally { busy(btn, false); }
+  if (document.body.dataset.view === 'gate' && lockedFor(slug)) gateLockUI(slug);
 });
 
 async function unlock(slug, meta, master, my) {
@@ -860,13 +1028,13 @@ async function unlock(slug, meta, master, my) {
   const members = await api.getMembers(slug);
   let slot = members ? ['a', 'b'].find(x => members[x] && members[x].uid === api.uid) : null;
   if (slot) {
-    if (members[slot].token !== token) throw new UserError('비밀번호가 맞지 않아요.');
+    if (members[slot].token !== token) throw new WrongPassword('비밀번호가 맞지 않아요.');
   } else {
     const taken = await api.getTaken(slug);
     if (taken.a && taken.b) throw new UserError('잘못된 접근이라 들어갈 수 없어요.');
     slot = taken.a ? 'b' : 'a';
     try { await api.join(slug, slot, token); }
-    catch (e) { if (isDenied(e)) throw new UserError('비밀번호가 맞지 않아요.'); throw e; }
+    catch (e) { if (isDenied(e)) throw new WrongPassword('비밀번호가 맞지 않아요.'); throw e; }
   }
   if (my !== routeSeq) return;
   ss.set('k:' + slug, b64(master));
@@ -884,6 +1052,7 @@ const fmtTime = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-d
 function openChat(slug, meta, key, token) {
   show('chat');
   list.replaceChildren();
+  bump();
   const c = chat = { slug, meta, key, token, recs: new Map(), live: [], first: true, revealed: new Set(), heldCount: 0, heldEl: null };
   c.unsub = api.watchMessages(slug, (items, err) => {
     if (chat !== c) return;
@@ -894,6 +1063,7 @@ function openChat(slug, meta, key, token) {
   c.usage = 0;
   c.albumUnsub = api.watchAlbum(slug, items => { if (chat === c && items) c.usage = items.reduce((n, x) => n + ((x && x.bytes) || 0), 0); });
   c.letters = []; c.letterData = new Map(); c.opened = getOpened(slug); c.lettersOpen = false;
+  c.events = new Map(); c.evByDay = new Map(); c.calOpen = false;
   $('#lt-dot').hidden = true;
   c.lettersUnsub = api.watchLetters(slug, (items, err) => {
     if (chat !== c) return;
@@ -910,6 +1080,7 @@ function leaveChat() {
   try { chat.albumUnsub && chat.albumUnsub(); } catch {}
   try { chat.lettersUnsub && chat.lettersUnsub(); } catch {}
   hideLetterScreens();
+  closeCalendar(true);
   clearInterval(chat.tick);
   chat = null;
   list.replaceChildren();
@@ -1002,12 +1173,19 @@ async function checkRoomPassword(c, pw) {
   const { token } = await keysFromMaster(await deriveMaster(pw, c.meta.salt, c.meta.iter || ITER));
   return token === c.token;
 }
+// 앨범·편지·지난 메모 비밀번호 확인: 틀리면 횟수를 세고, 5번이면 1분 차단 (null = 통과)
+async function verifyRoomPassword(c, pw) {
+  if (lockedFor(c.slug)) return lockMsg(lockedFor(c.slug));
+  if (await checkRoomPassword(c, pw)) { noteSuccess(c.slug); return null; }
+  noteFail(c.slug);
+  return wrongMsg(c.slug);
+}
 function openHeld() {
   const c = chat; if (!c || !c.heldCount) return;
   openSheet({
-    title: '지난 메모', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '확인',
+    title: '지난 메모', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '확인', lockSlug: c.slug,
     onOk: async v => {
-      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      const bad = await verifyRoomPassword(c, v); if (bad) return bad;
       if (chat !== c) return null;
       const now = api.serverNow();
       for (const r of c.recs.values()) if (r.inSnap && isHeld(c, r, now)) c.revealed.add(r.id);
@@ -1066,6 +1244,7 @@ function scrollBottom(smooth) {
 
 // 0.5초마다: 남은 시간 갱신 + 만료된 메시지 삭제
 function tick() {
+  if (idleCheck()) return;
   const c = chat; if (!c) return;
   const now = api.serverNow();
   let changed = false;
@@ -1087,8 +1266,9 @@ function tick() {
 
 // 화면에 보이는 상태일 때만 '읽음' 처리 → 그때부터 삭제 카운트다운 시작
 function markRead() {
+  if (idleCheck()) return;
   const c = chat;
-  if (!c || document.visibilityState !== 'visible' || album || c.lettersOpen) return;
+  if (!c || document.visibilityState !== 'visible' || album || c.lettersOpen || c.calOpen) return;
   const now = api.serverNow();
   for (const r of c.recs.values()) {
     if (r.from === api.uid || r.readAt || !r.inSnap || r.text === null || r.marking) continue;
@@ -1097,8 +1277,29 @@ function markRead() {
     api.markRead(c.slug, r.id).catch(() => { r.marking = false; });
   }
 }
-document.addEventListener('visibilitychange', () => { if (chat) render(); markRead(); });
-addEventListener('pageshow', markRead);
+/* ---------- 자동 잠금: 5분 동안 아무 조작이 없거나, 화면을 떠났다가 5분 넘게 지나 돌아오면 잠김 ---------- */
+const idleMs = () => Math.max(0.1, Number(CFG.lockMinutes) || 5) * 60 * 1000;
+let lastActive = Date.now(), locking = false;
+const bump = () => { lastActive = Date.now(); };
+for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'input', 'scroll']) addEventListener(ev, bump, { capture: true, passive: true });
+function idleCheck() {
+  const c = chat; if (!c || locking) return !!locking;
+  if (c.uploading) { bump(); return false; }                   // 사진 올리는 중에는 잠그지 않음
+  if (Date.now() - lastActive < idleMs()) return false;
+  locking = true;
+  try {
+    const slug = c.slug, meta = c.meta;
+    ss.del('k:' + slug);                                        // 이 탭에 기억해 둔 열쇠도 지움
+    leaveChat();
+    routeSeq++;
+    showGate(slug, meta, `${Math.round(idleMs() / 60000) || 1}분 동안 사용하지 않아 잠겼어요. 비밀번호를 다시 입력하세요.`);
+  } finally { locking = false; }
+  return true;
+}
+setInterval(idleCheck, 5000);
+// 화면으로 돌아왔을 때: 먼저 잠금 여부를 확인한 뒤에 읽음 처리
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && idleCheck()) return; if (chat) render(); markRead(); });
+addEventListener('pageshow', () => { if (!idleCheck()) markRead(); });
 
 /* ---------- 입력창 ---------- */
 // 전송 직후 키보드(특히 안드로이드·iOS 한글)가 조합 중이던 마지막 글자를 다시 넣는 경우만 지움.
@@ -1231,9 +1432,9 @@ function hideLetterScreens() { $('#v-write').hidden = true; $('#v-letter').hidde
 $('#h-letters').addEventListener('click', () => {
   const c = chat; if (!c) return;
   openSheet({
-    title: '편지', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기',
+    title: '편지', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기', lockSlug: c.slug,
     onOk: async v => {
-      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      const bad = await verifyRoomPassword(c, v); if (bad) return bad;
       if (chat !== c) return null;
       openLetters(); return null;
     },
@@ -1287,6 +1488,425 @@ wrSend.addEventListener('click', async () => {
     console.warn(err);
     toast(isDenied(err) ? '저장 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '편지를 보내지 못했어요', 3500);
   } finally { busy(wrSend, false); updateWriteCount(); }
+});
+
+/* =========================================================
+   캘린더: 대한민국 공휴일(대체공휴일 포함) + 두 사람이 함께 쓰는 일정
+   일정도 방 키로 암호화해서 저장 · 지우기 전까지 보관 · 두 사람이 동시에 고쳐도 합쳐짐
+   ========================================================= */
+// 음력 명절의 양력 날짜 [설날, 추석, 부처님오신날] (한국천문연구원 음양력 기준)
+const LUNAR = { 2020:['01-25','10-01','04-30'], 2021:['02-12','09-21','05-19'], 2022:['02-01','09-10','05-08'], 2023:['01-22','09-29','05-27'], 2024:['02-10','09-17','05-15'], 2025:['01-29','10-06','05-05'], 2026:['02-17','09-25','05-24'], 2027:['02-07','09-15','05-13'], 2028:['01-27','10-03','05-02'], 2029:['02-13','09-22','05-20'], 2030:['02-03','09-12','05-09'], 2031:['01-23','10-01','05-28'], 2032:['02-11','09-19','05-16'], 2033:['01-31','09-08','05-06'], 2034:['02-19','09-27','05-25'], 2035:['02-08','09-16','05-15'], 2036:['01-28','10-04','05-03'], 2037:['02-15','09-24','05-22'], 2038:['02-04','09-13','05-11'], 2039:['01-24','10-02','04-30'], 2040:['02-12','09-21','05-18'], 2041:['02-01','09-10','05-07'], 2042:['01-22','09-28','05-26'], 2043:['02-10','09-17','05-16'], 2044:['01-30','10-05','05-05'], 2045:['02-17','09-25','05-24'], 2046:['02-06','09-15','05-13'], 2047:['01-26','10-04','05-02'], 2048:['02-14','09-22','05-20'], 2049:['02-02','09-11','05-09'], 2050:['01-23','09-30','05-28'] };
+// 선거일·임시공휴일 (그때그때 정해지는 날 — 새로 지정되면 여기에 한 줄 추가)
+const EXTRA_HOL = {
+  '2020-04-15': '국회의원선거', '2020-08-17': '임시공휴일', '2022-03-09': '대통령선거', '2022-06-01': '지방선거',
+  '2023-10-02': '임시공휴일', '2024-04-10': '국회의원선거', '2024-10-01': '임시공휴일(국군의 날)', '2025-01-27': '임시공휴일',
+  '2025-06-03': '대통령선거', '2026-06-03': '지방선거', '2028-04-12': '국회의원선거',
+};
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dateOf = k => { const [a, b, c] = k.slice(0, 10).split('-').map(Number); return new Date(a, b - 1, c); };
+function holidaysOf(y) {
+  const H = new Map();
+  const add = (d, n) => { const k = ymd(d); H.set(k, [...(H.get(k) || []), n]); };
+  const fixed = [[1, 1, '신정'], [3, 1, '삼일절'], [5, 5, '어린이날'], [6, 6, '현충일'], [8, 15, '광복절'], [10, 3, '개천절'], [10, 9, '한글날'], [12, 25, '성탄절']];
+  if (y >= 2026) fixed.push([5, 1, '노동절'], [7, 17, '제헌절']);           // 2026년부터 공휴일
+  for (const [m, d, n] of fixed) add(new Date(y, m - 1, d), n);
+  const groups = [], L = LUNAR[y];
+  if (L) {
+    for (const [md, name] of [[L[0], '설날'], [L[1], '추석']]) {            // 전날·당일·다음날 사흘
+      const [m, d] = md.split('-').map(Number);
+      const g = [-1, 0, 1].map(i => new Date(y, m - 1, d + i));
+      g.forEach((x, i) => add(x, i === 1 ? name : name + ' 연휴'));
+      groups.push({ name, days: g.map(ymd) });
+    }
+    const [m, d] = L[2].split('-').map(Number); add(new Date(y, m - 1, d), '부처님오신날');
+  }
+  for (const [k, n] of Object.entries(EXTRA_HOL)) if (k.startsWith(y + '-')) add(dateOf(k), n);
+  // 대체공휴일: 설날·추석은 일요일이나 다른 공휴일과 겹칠 때, 나머지는 토·일요일이나 다른 공휴일과 겹칠 때
+  // → 그 다음 첫 번째 평일(공휴일 아닌 날). 신정·현충일·선거일은 대체공휴일 없음
+  const weekend = d => d.getDay() === 0 || d.getDay() === 6;
+  const nextFree = d => { const x = new Date(d); do x.setDate(x.getDate() + 1); while (weekend(x) || H.has(ymd(x))); return x; };
+  const subst = new Set(['어린이날', ...(y >= 2021 ? ['삼일절', '광복절', '개천절', '한글날'] : []),
+    ...(y >= 2023 ? ['부처님오신날', '성탄절'] : []), ...(y >= 2026 ? ['노동절', '제헌절'] : [])]);
+  const inGroup = new Set(groups.flatMap(g => g.days)), jobs = [];
+  for (const g of groups) if (g.days.some(k => dateOf(k).getDay() === 0 || H.get(k).length > 1)) jobs.push({ after: dateOf(g.days[2]), name: g.name });
+  for (const [k, names] of H) {
+    if (inGroup.has(k)) continue;
+    const n = names.find(x => subst.has(x));
+    if (n && (weekend(dateOf(k)) || names.length > 1)) jobs.push({ after: dateOf(k), name: n });
+  }
+  jobs.sort((a, b) => a.after - b.after);
+  for (const j of jobs) add(nextFree(j.after), `대체공휴일(${j.name})`);
+  return H;
+}
+const holCache = new Map();
+function holidayOn(k) {
+  const y = +k.slice(0, 4);
+  if (!holCache.has(y)) holCache.set(y, holidaysOf(y));
+  return holCache.get(y).get(k) || null;
+}
+// 달력 칸에 쓰는 짧은 이름 (좁은 화면에서는 두 줄로 나뉨: \u200b 위치에서만)
+const holLabel = n => (n.startsWith('대체공휴일') ? '대체공휴일' : n.replace(/ 연휴$/, '').replace(/\(.*\)$/, ''))
+  .replace('부처님오신날', '부처님\u200b오신날').replace('국회의원선거', '국회의원\u200b선거').replace('대통령선거', '대통령\u200b선거');
+
+/* ---------- 일정 데이터 ---------- */
+const EV_TITLE = 40, EV_BODY = 1000, EV_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const evDate = s => { const [d, t] = s.split('T'), [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, dd, h, mi); };
+const toMs = s => evDate(s).getTime();
+const fromMs = ms => { const d = new Date(ms); return `${ymd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const normDT = v => (v || '').slice(0, 16);
+function parseEvent(text) {
+  try {
+    const o = JSON.parse(text);
+    if (o && typeof o.t === 'string' && typeof o.b === 'string' && EV_RE.test(o.s) && EV_RE.test(o.e))
+      return { t: o.t.slice(0, EV_TITLE), s: o.s, e: o.e < o.s ? o.s : o.e, b: o.b.slice(0, EV_BODY) };
+  } catch {}
+  return null;
+}
+const sameEv = (a, b) => a.t === b.t && a.s === b.s && a.e === b.e && a.b === b.b;
+const evAad = (c, id) => `${c.slug}/event/${id}`;
+async function openEv(c, x) { try { return parseEvent(await unseal(c.key, evAad(c, x.id), x.iv, x.ct)); } catch { return null; } }
+
+async function ingestEvents(c, items) {
+  const seq = c.evSeq = (c.evSeq || 0) + 1;
+  const next = new Map();
+  await Promise.all(items.filter(x => x && x.iv && x.ct).map(async x => {
+    const old = c.events.get(x.id);
+    next.set(x.id, { ...x, p: old && old.ct === x.ct ? old.p : await openEv(c, x) });
+  }));
+  if (chat !== c || seq !== c.evSeq) return;                   // 그사이 더 새 목록이 왔으면 그걸 씀
+  const byDay = new Map();
+  for (const x of next.values()) {
+    if (!x.p) continue;
+    const end = dateOf(x.p.e);
+    for (let d = dateOf(x.p.s), i = 0; d <= end && i < 400; d.setDate(d.getDate() + 1), i++) {
+      const k = ymd(d); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(x.id);
+    }
+  }
+  c.events = next; c.evByDay = byDay; c.evLoaded = true;
+  if (cal && cal.c === c) { renderMonth(); if (cal.day) renderDay(); }
+  if (ed && ed.c === c) edRemote(ed, next.get(ed.id) || null);
+}
+
+/* ---------- 월 달력 ---------- */
+let cal = null, swipedAt = 0;
+function renderMonth() {
+  const c = cal.c, { y, m } = cal, now = new Date(), today = ymd(now);
+  $('#cl-title').textContent = `${y}년 ${m + 1}월`;
+  $('#cl-today').hidden = now.getFullYear() === y && now.getMonth() === m;
+  const lead = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), cells = [];
+  const blank = () => { const b = document.createElement('div'); b.className = 'cal-cell blank'; return b; };
+  for (let i = 0; i < lead; i++) cells.push(blank());
+  for (let d = 1; d <= days; d++) {
+    const k = `${y}-${pad2(m + 1)}-${pad2(d)}`, dow = (lead + d - 1) % 7, hol = holidayOn(k), n = (c.evByDay.get(k) || []).length;
+    const b = document.createElement('button');
+    b.className = 'cal-cell' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (k === today ? ' today' : '');
+    b.dataset.day = k;
+    const num = document.createElement('span'); num.className = 'cal-num'; num.textContent = d; b.append(num);
+    if (hol) { const h = document.createElement('span'); h.className = 'cal-hol'; h.textContent = holLabel(hol[0]); b.append(h); }
+    if (n) { const s = document.createElement('span'); s.className = 'cal-star'; s.textContent = '★'; b.append(s); }
+    b.setAttribute('aria-label', `${m + 1}월 ${d}일${hol ? ' ' + hol.join(', ') : ''}${n ? ` · 일정 ${n}개` : ''}`);
+    b.addEventListener('click', () => openDay(k));
+    cells.push(b);
+  }
+  while (cells.length % 7) cells.push(blank());
+  $('#cl-grid').replaceChildren(...cells);
+}
+function calMove(n) {
+  if (!cal) return;
+  const d = new Date(cal.y, cal.m + n, 1); cal.y = d.getFullYear(); cal.m = d.getMonth();
+  renderMonth();
+}
+function openCalendar() {
+  const c = chat; if (!c) return;
+  c.calOpen = true;
+  if (!c.events) { c.events = new Map(); c.evByDay = new Map(); }
+  const now = new Date();
+  cal = { c, y: now.getFullYear(), m: now.getMonth(), day: null };
+  try { c.evUnsub && c.evUnsub(); } catch {}
+  c.evUnsub = api.watchEvents(c.slug, (items, err) => {
+    if (chat !== c) return;
+    if (!items) { console.warn(err); toast(isDenied(err) ? '일정을 볼 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '일정을 불러오지 못했어요', 3500); return; }
+    ingestEvents(c, items);
+  });
+  renderMonth();
+  $('#v-cal').hidden = false;
+}
+function closeCalendar(silent) {
+  const c = cal && cal.c;
+  if (ed) closeEvent();
+  $('#v-event').hidden = true; $('#v-day').hidden = true; $('#v-cal').hidden = true;
+  cal = null;
+  if (c) {
+    try { c.evUnsub && c.evUnsub(); } catch {}
+    c.evUnsub = null; c.calOpen = false;
+    if (!silent && chat === c) markRead();
+  }
+}
+// 캘린더도 채팅방 비밀번호를 다시 입력해야 열림 (틀린 횟수는 다른 곳과 함께 셈)
+$('#h-cal').addEventListener('click', () => {
+  const c = chat; if (!c) return;
+  openSheet({
+    title: '캘린더', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기', lockSlug: c.slug,
+    onOk: async v => {
+      const bad = await verifyRoomPassword(c, v); if (bad) return bad;
+      if (chat !== c) return null;
+      openCalendar(); return null;
+    },
+  });
+});
+$('#cl-close').addEventListener('click', () => closeCalendar());
+$('#cl-prev').addEventListener('click', () => calMove(-1));
+$('#cl-next').addEventListener('click', () => calMove(1));
+$('#cl-today').addEventListener('click', () => { if (!cal) return; const d = new Date(); cal.y = d.getFullYear(); cal.m = d.getMonth(); renderMonth(); });
+{ // 좌우로 밀어서 달 넘기기
+  let sw = null;
+  const body = $('#cl-body');
+  body.addEventListener('touchstart', e => { const t = e.touches[0]; sw = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+  body.addEventListener('touchend', e => {
+    if (!sw) return;
+    const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, quick = Date.now() - sw.at < 700;
+    sw = null;
+    if (quick && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { swipedAt = Date.now(); calMove(dx < 0 ? 1 : -1); }
+  }, { passive: true });
+}
+
+/* ---------- 날짜를 누르면: 그날 일정 제목 목록 ---------- */
+const fmtDayHead = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+const fmtMD = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
+function evTimeText(p) {
+  const s = evDate(p.s), e = evDate(p.e);
+  if (p.s.slice(0, 10) === p.e.slice(0, 10)) return p.s === p.e ? fmtTime.format(s) : `${fmtTime.format(s)} – ${fmtTime.format(e)}`;
+  return `${fmtMD.format(s)} ${fmtTime.format(s)} – ${fmtMD.format(e)} ${fmtTime.format(e)}`;
+}
+function openDay(k) {
+  if (!cal || Date.now() - swipedAt < 400) return;
+  cal.day = k;
+  renderDay();
+  $('#v-day').hidden = false;
+  $('#v-day .album-scroll').scrollTop = 0;
+}
+function closeDay() { if (cal) cal.day = null; $('#v-day').hidden = true; }
+function renderDay() {
+  const c = cal.c, k = cal.day, hol = holidayOn(k);
+  $('#dy-title').textContent = fmtDayHead.format(dateOf(k));
+  $('#dy-sub').textContent = hol ? hol.join(' · ') : '';
+  const items = (c.evByDay.get(k) || []).map(id => c.events.get(id)).filter(x => x && x.p)
+    .sort((a, b) => (a.p.s < b.p.s ? -1 : a.p.s > b.p.s ? 1 : (a.at || 0) - (b.at || 0)));
+  const box = $('#dy-list');
+  box.replaceChildren(...items.map(x => {
+    const mine = x.by === api.uid;
+    const it = document.createElement('button'); it.className = 'ls-item'; it.dataset.id = x.id;
+    const bar = document.createElement('i'); bar.className = 'ev-bar' + (mine ? '' : ' theirs');
+    const main = document.createElement('div'); main.className = 'ls-main';
+    const t = document.createElement('div'); t.className = 'ls-title'; t.textContent = x.p.t.trim() || '제목 없음';   // textContent → HTML 주입 불가
+    const m = document.createElement('div'); m.className = 'ls-meta';
+    const who = document.createElement('span'); who.textContent = mine ? '내가 추가' : '상대가 추가'; if (mine) who.className = 'mine';
+    m.append(evTimeText(x.p) + ' · ', who);
+    main.append(t, m);
+    it.append(bar, main);
+    it.insertAdjacentHTML('beforeend', '<svg width="8" height="14" viewBox="0 0 8 14"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    it.addEventListener('click', () => openEvent(x.id));
+    return it;
+  }));
+  box.hidden = !items.length;
+  $('#dy-empty').hidden = items.length > 0 || !c.evLoaded;
+}
+$('#dy-close').addEventListener('click', closeDay);
+$('#dy-add').addEventListener('click', () => cal && cal.day && openEvent(null, cal.day));
+$('#dy-add2').addEventListener('click', () => cal && cal.day && openEvent(null, cal.day));
+
+/* ---------- 일정 편집: 자동 저장 + 동시 편집 ----------
+   저장할 때마다 버전(v)을 1씩 올림. 상대가 먼저 같은 버전을 저장했으면 서버가 거절 →
+   상대 버전을 받아 '내가 고친 부분'과 '상대가 고친 부분'을 합친 뒤 다시 저장 (서로 다른 곳을 고치면 둘 다 남음) */
+function diff1(a, b) {                                          // a → b 로 바뀐 한 구간
+  const n = Math.min(a.length, b.length);
+  let s = 0; while (s < n && a[s] === b[s]) s++;
+  let e = 0; while (e < n - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  if (s > 0 && /[\ud800-\udbff]/.test(a[s - 1])) s--;           // 이모지(두 글자짜리) 가운데를 자르지 않기
+  if (e > 0 && /[\udc00-\udfff]/.test(a[a.length - e])) e--;
+  return { start: s, end: a.length - e, ins: b.slice(s, b.length - e) };
+}
+function merge3(o, a, b) {                                      // o: 공통 원본, a: 내 것, b: 상대 것
+  if (a === b || b === o) return a;
+  if (a === o) return b;
+  const x = diff1(o, a), y = diff1(o, b);
+  if (x.end <= y.start) return o.slice(0, x.start) + x.ins + o.slice(x.end, y.start) + y.ins + o.slice(y.end);
+  if (y.end <= x.start) return o.slice(0, y.start) + y.ins + o.slice(y.end, x.start) + x.ins + o.slice(x.end);
+  return a;                                                     // 정확히 같은 곳을 동시에 고친 경우만 내 쪽 유지
+}
+function mergeEv(o, a, b) {
+  const s = a.s !== o.s ? a.s : b.s;
+  let e = a.e !== o.e ? a.e : b.e;
+  if (e < s) e = s;
+  return { t: merge3(o.t, a.t, b.t).slice(0, EV_TITLE), s, e, b: merge3(o.b, a.b, b.b).slice(0, EV_BODY) };
+}
+const evTitle = $('#ev-title'), evStart = $('#ev-start'), evEnd = $('#ev-end'), evBody = $('#ev-body'), evStatus = $('#ev-status'), evCount = $('#ev-count');
+let ed = null;
+const readEv = () => ({ t: evTitle.value.slice(0, EV_TITLE), s: normDT(evStart.value), e: normDT(evEnd.value), b: evBody.value.slice(0, EV_BODY) });
+function evStatusSet(text, cls) { evStatus.textContent = text; evStatus.className = 'ev-status' + (cls ? ' ' + cls : ''); }
+function evCountUpd() { const n = evBody.value.length; evCount.textContent = `${n} / ${EV_BODY}`; evCount.classList.toggle('full', n >= EV_BODY); }
+function applyText(el, next) {                                  // 상대 수정 반영 — 커서 위치는 그대로
+  const prev = el.value; if (prev === next) return;
+  const focused = document.activeElement === el, a = el.selectionStart, b = el.selectionEnd;
+  el.value = next;
+  if (!focused) return;
+  const d = diff1(prev, next), shift = d.ins.length - (d.end - d.start);
+  const map = p => (p <= d.start ? p : p >= d.end ? p + shift : d.start + d.ins.length);
+  try { el.setSelectionRange(map(a), map(b)); } catch {}
+}
+function setCur(E, v) {
+  E.cur = v;
+  if (ed !== E) return;
+  applyText(evTitle, v.t); applyText(evBody, v.b);
+  if (normDT(evStart.value) !== v.s) evStart.value = v.s;
+  if (normDT(evEnd.value) !== v.e) evEnd.value = v.e;
+  evCountUpd();
+}
+function openEvent(id, day) {
+  const c = chat; if (!c || !cal) return;
+  let E;
+  if (id) {
+    const x = c.events.get(id); if (!x || !x.p) return;
+    E = { c, id, base: { ...x.p }, baseV: x.v || 1 };
+  } else {
+    const now = new Date();
+    const s = day === ymd(now) && now.getHours() < 23 ? `${day}T${pad2(now.getHours() + 1)}:00` : `${day}T09:00`;
+    E = { c, id: api.newEventId(c.slug), base: { t: '', s, e: fromMs(toMs(s) + 3600000), b: '' }, baseV: 0 };
+  }
+  Object.assign(E, { cur: { ...E.base }, latest: null, busy: false, again: false, timer: 0, composing: false, typedAt: 0, gone: false, closed: false });
+  if (ed) closeEvent();
+  ed = E;
+  evTitle.value = E.cur.t; evStart.value = E.cur.s; evEnd.value = E.cur.e; evBody.value = E.cur.b;
+  evCountUpd(); evStatusSet(E.baseV ? '자동 저장 · 상대와 함께 고칠 수 있어요' : '');
+  $('#ev-del').style.visibility = E.baseV ? '' : 'hidden';
+  $('#ev-head').textContent = E.baseV ? '일정' : '새 일정';
+  $('#v-event').hidden = false;
+  evBody.scrollTop = 0;
+  if (!E.baseV) setTimeout(() => { if (ed === E) evTitle.focus(); }, 60);
+}
+function closeEvent() {
+  const E = ed; if (!E) return;
+  if (ed === E) E.cur = readEv();
+  ed = null; E.closed = true;
+  $('#v-event').hidden = true;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  edSync(E);                                                    // 남은 수정 바로 저장 (화면을 닫아도 끝까지 저장)
+}
+function edInput(e) {
+  const E = ed; if (!E) return;
+  if (e && e.isComposing === false) E.composing = false;
+  E.typedAt = Date.now();
+  E.cur = readEv();
+  evCountUpd();
+  clearTimeout(E.timer); E.timer = setTimeout(() => edSync(E), 450);
+}
+function peerEdited(E) {
+  E.peerUntil = Date.now() + 3000;
+  if (ed === E) evStatusSet('상대가 고치는 중…', 'peer');
+  clearTimeout(E.peerT);
+  E.peerT = setTimeout(() => { if (ed === E && !E.busy) evStatusSet(E.savedOnce ? '저장됨' : '', ''); }, 3000);
+}
+function edGone(E) {
+  E.gone = true; clearTimeout(E.timer);
+  if (ed === E && !E.selfDelete) { ed = null; $('#v-event').hidden = true; toast('상대가 이 일정을 지웠어요', 2500); }
+}
+function edRemote(E, x) {
+  if (E.gone) return;
+  if (!x) { if (E.baseV > 0 && !E.busy) edGone(E); return; }   // 저장 중이면 저장 결과에서 확인
+  if ((x.v || 0) <= E.baseV) return;
+  if (E.latest && E.latest.v === x.v && E.latest.ct === x.ct) return;
+  E.latest = x;
+  edSync(E);
+}
+async function edSync(E) {
+  if (E.busy) { E.again = true; return; }
+  E.busy = true; clearTimeout(E.timer);
+  let failed = null;
+  try {
+    for (let round = 0; round < 30 && !E.gone; round++) {
+      E.again = false;
+      if (ed === E) E.cur = readEv();
+      // ① 상대가 먼저 저장한 새 버전이 있으면 → 내 수정과 합치기
+      const r = E.latest;
+      if (r && r.v > E.baseV) {
+        if (r.p) {
+          const merged = mergeEv(E.base, E.cur, r.p);
+          if (ed === E && E.composing && Date.now() - E.typedAt < 4000) {   // 한글 조합 중인 칸은 건드리지 않고 잠시 뒤에
+            const el = document.activeElement;
+            if ((el === evTitle && merged.t !== evTitle.value) || (el === evBody && merged.b !== evBody.value)) { E.timer = setTimeout(() => edSync(E), 700); return; }
+          }
+          setCur(E, merged);
+          E.base = r.p;
+        }
+        E.baseV = r.v;
+        if (r.ub && r.ub !== api.uid) peerEdited(E);
+      }
+      // ② 내 수정이 있으면 저장 (버전 +1)
+      const cur = { ...E.cur }, empty = !cur.t.trim() && !cur.b.trim();
+      if (!sameEv(cur, E.base) && !(empty && (E.baseV === 0 || (E.closed && E.createdHere)))) {
+        if (ed === E && !(E.peerUntil > Date.now())) evStatusSet('저장 중…');
+        const v = E.baseV + 1;
+        const m = await seal(E.c.key, evAad(E.c, E.id), JSON.stringify(cur));
+        try {
+          await api.putEvent(E.c.slug, E.id, { v, iv: m.iv, ct: m.ct });
+          E.base = cur; E.baseV = v; E.savedOnce = true;
+          if (v === 1) { E.createdHere = true; if (ed === E) { $('#ev-del').style.visibility = ''; $('#ev-head').textContent = '일정'; } }
+        } catch (err) {
+          if (!isDenied(err)) throw err;
+          const x = await api.getEvent(E.c.slug, E.id);
+          if (!x) { if (E.baseV > 0) { edGone(E); return; } throw err; }   // 상대가 지움 / (새 일정이면) 규칙 미게시
+          if ((x.v || 0) < v) throw err;                                   // 버전 충돌이 아님 → 권한 문제
+          E.latest = { ...x, p: await openEv(E.c, x) };
+          E.again = true;
+        }
+      }
+      if (!E.again) break;
+    }
+    if (ed === E && !E.gone && !(E.peerUntil > Date.now())) evStatusSet(E.savedOnce ? '저장됨' : (E.baseV ? '자동 저장 · 상대와 함께 고칠 수 있어요' : ''));
+  } catch (err) {
+    failed = err; console.warn(err);
+    if (ed === E) evStatusSet(isDenied(err) ? '저장 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '저장하지 못했어요 · 잠시 뒤 다시 시도해요', 'bad');
+  } finally {
+    E.busy = false;
+    if (!E.gone) {
+      if (failed) { if (!isDenied(failed)) E.timer = setTimeout(() => edSync(E), 3000); }
+      else if (E.again) edSync(E);
+      else if (E.closed && E.createdHere && E.baseV > 0 && !E.cur.t.trim() && !E.cur.b.trim()) {   // 만들었다가 다 지우고 닫음 → 빈 일정 삭제
+        E.gone = true; api.deleteEvent(E.c.slug, E.id).catch(() => {});
+      }
+    }
+  }
+}
+for (const el of [evTitle, evBody]) {
+  el.addEventListener('compositionstart', () => { if (ed) ed.composing = true; });
+  el.addEventListener('compositionend', () => { if (ed) { ed.composing = false; edInput(); } });
+  el.addEventListener('blur', () => { if (ed) ed.composing = false; });
+  el.addEventListener('input', edInput);
+}
+function onTimeChange(which) {
+  const E = ed; if (!E) return;
+  const el = which === 's' ? evStart : evEnd, v = normDT(el.value), prev = E.cur;
+  if (!EV_RE.test(v)) { el.value = prev[which]; return; }       // 지우면 원래 값으로
+  if (v === prev[which]) return;
+  if (which === 's') evEnd.value = fromMs(toMs(v) + Math.max(0, toMs(prev.e) - toMs(prev.s)));   // 시작을 옮기면 길이는 그대로
+  else if (v < normDT(evStart.value)) { evEnd.value = fromMs(toMs(normDT(evStart.value)) + 3600000); toast('종료는 시작보다 늦게 맞췄어요'); }
+  edInput();
+}
+for (const t of ['input', 'change']) { evStart.addEventListener(t, () => onTimeChange('s')); evEnd.addEventListener(t, () => onTimeChange('e')); }
+$('#ev-close').addEventListener('click', closeEvent);
+$('#ev-del').addEventListener('click', () => {
+  const E = ed; if (!E || !E.baseV) return;
+  openSheet({
+    title: '일정 삭제', noInput: true, danger: true, okLabel: '삭제',
+    text: '이 일정을 지울까요? 두 사람 모두에게서 지워지고 되돌릴 수 없어요.',
+    onOk: async () => {
+      E.gone = true; E.selfDelete = true; clearTimeout(E.timer);
+      try { await api.deleteEvent(E.c.slug, E.id); } catch (err) { E.gone = false; E.selfDelete = false; throw err; }
+      if (ed === E) { ed = null; $('#v-event').hidden = true; }
+      toast('일정을 지웠어요'); return null;
+    },
+  });
 });
 
 /* =========================================================
@@ -1375,11 +1995,27 @@ function openSheet(o) {
   $('#sh-err').textContent = '';
   ok.textContent = o.okLabel; ok.classList.toggle('danger', !!o.danger);
   const upd = () => { ok.disabled = o.noInput ? false : o.enableWhen ? !o.enableWhen(inp.value) : !inp.value; };
+  o.upd = upd;
+  inp.disabled = false;
   inp.oninput = upd; upd();
   $('#sheet').hidden = false;
+  sheetLockUI(o);
   setTimeout(() => (o.noInput ? ok : inp).focus(), 60);
 }
-function closeSheet() { $('#sheet').hidden = true; sheetCtx = null; $('#sh-input').value = ''; }
+let sheetTimer = null;
+function sheetLockUI(o) {
+  clearInterval(sheetTimer);
+  if (!o.lockSlug || !lockedFor(o.lockSlug)) return;
+  const inp = $('#sh-input'), ok = $('#sh-ok'), err = $('#sh-err');
+  const step = () => {
+    const ms = lockedFor(o.lockSlug);
+    if (sheetCtx !== o) return clearInterval(sheetTimer);
+    if (!ms) { clearInterval(sheetTimer); inp.disabled = false; err.textContent = ''; o.upd(); inp.focus(); return; }
+    inp.value = ''; inp.disabled = true; ok.disabled = true; err.textContent = lockMsg(ms);
+  };
+  step(); sheetTimer = setInterval(step, 500);
+}
+function closeSheet() { clearInterval(sheetTimer); $('#sheet').hidden = true; sheetCtx = null; $('#sh-input').value = ''; $('#sh-input').disabled = false; }
 $('#sh-cancel').addEventListener('click', closeSheet);
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 $('#sh-form').addEventListener('submit', async e => {
@@ -1392,6 +2028,7 @@ $('#sh-form').addEventListener('submit', async e => {
     if (err) { $('#sh-err').textContent = err; $('#sh-input').select(); } else closeSheet();
   } catch (err2) { $('#sh-err').textContent = '실패했어요: ' + (err2.message || err2); }
   finally { busy(ok, false); }
+  if (sheetCtx === o) sheetLockUI(o);
 });
 
 /* =========================================================
@@ -1403,9 +2040,9 @@ const fmtDate = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric'
 $('#h-album').addEventListener('click', () => {
   const c = chat; if (!c) return;
   openSheet({
-    title: '앨범', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기',
+    title: '앨범', text: '채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '열기', lockSlug: c.slug,
     onOk: async v => {
-      if (!(await checkRoomPassword(c, v))) return '비밀번호가 맞지 않아요.';
+      const bad = await verifyRoomPassword(c, v); if (bad) return bad;
       if (chat !== c) return null;
       openAlbum(); return null;
     },
@@ -1594,7 +2231,7 @@ $('#vw-img').addEventListener('contextmenu', e => {
 $('#v-album').addEventListener('contextmenu', e => e.preventDefault());
 $('#v-album').addEventListener('dragstart', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (viewer) closeViewer(); else if (album) closeAlbum(); else if (!$('#v-write').hidden) closeWrite(false); else if (!$('#v-letter').hidden) closeLetter(); else if (!$('#v-letters').hidden) closeLetters(); }
+  if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (viewer) closeViewer(); else if (album) closeAlbum(); else if (ed) closeEvent(); else if (!$('#v-day').hidden) closeDay(); else if (!$('#v-cal').hidden) closeCalendar(); else if (!$('#v-write').hidden) closeWrite(false); else if (!$('#v-letter').hidden) closeLetter(); else if (!$('#v-letters').hidden) closeLetters(); }
   else if (viewer && e.key === 'ArrowRight') step(1);
   else if (viewer && e.key === 'ArrowLeft') step(-1);
 });
