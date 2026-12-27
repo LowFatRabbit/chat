@@ -618,13 +618,16 @@ async function firebaseBackend() {
     // 앨범: 목록(작은 정보) / 썸네일 / 원본을 따로 저장 → 앨범을 열 때 목록만 먼저 받음
     newPhotoId(s) { return D.push(r(`${room(s)}/album`)).key; },
     async putChunk(s, pid, i, str) { await D.set(r(`${room(s)}/albumData/${pid}/${i}`), str); },
-    async addPhoto(s, pid, meta, thumb) {                      // 원본 조각을 다 올린 뒤 마지막에 목록에 등록
-      await D.update(r(room(s)), { [`album/${pid}`]: { ...meta, by: uid, at: TS() }, [`albumThumb/${pid}`]: thumb });
+    async addPhoto(s, pid, meta, thumb, imp) {                 // 원본 조각을 다 올린 뒤 마지막에 목록에 등록
+      const who = imp ? { by: imp.by, at: imp.at, imp: imp.src } : { by: uid, at: TS() };   // imp: 다른 방에서 가져온 사진(원래 날짜·올린 사람 유지)
+      await D.update(r(room(s)), { [`album/${pid}`]: { ...meta, ...who }, [`albumThumb/${pid}`]: thumb });
     },
     async deletePhoto(s, pid) { await D.update(r(room(s)), { [`album/${pid}`]: null, [`albumThumb/${pid}`]: null, [`albumData/${pid}`]: null }); },
     // 편지: 지우기 전까지 무기한 보관
     newLetterId(s) { return D.push(r(`${room(s)}/letters`)).key; },
-    async addLetter(s, id, m) { await D.set(r(`${room(s)}/letters/${id}`), { from: uid, iv: m.iv, ct: m.ct, at: TS() }); },
+    async addLetter(s, id, m, imp) {
+      await D.set(r(`${room(s)}/letters/${id}`), imp ? { from: imp.by, iv: m.iv, ct: m.ct, at: imp.at, imp: imp.src } : { from: uid, iv: m.iv, ct: m.ct, at: TS() });
+    },
     watchLetters(s, cb) {
       return D.onValue(r(`${room(s)}/letters`), snap => {
         const list = [];
@@ -637,7 +640,7 @@ async function firebaseBackend() {
     newEventId(s) { return D.push(r(`${room(s)}/events`)).key; },
     async putEvent(s, id, e) {
       const ref = r(`${room(s)}/events/${id}`);
-      if (e.v === 1) await D.set(ref, { by: uid, at: TS(), up: TS(), ub: uid, v: 1, iv: e.iv, ct: e.ct });
+      if (e.v === 1) await D.set(ref, { by: e.imp ? e.imp.by : uid, at: e.imp ? e.imp.at : TS(), up: TS(), ub: uid, v: 1, iv: e.iv, ct: e.ct, ...(e.imp ? { imp: e.imp.src } : {}) });
       else await D.update(ref, { up: TS(), ub: uid, v: e.v, iv: e.iv, ct: e.ct });   // by·at은 그대로 둠
     },
     async getEvent(s, id) { const snap = await D.get(r(`${room(s)}/events/${id}`)); return snap.exists() ? { id, ...snap.val() } : null; },
@@ -689,6 +692,7 @@ function demoBackend() {
   addEventListener('storage', e => { if (e.key && e.key.startsWith('demo:')) fire(e.key.split(':')[1]); });
   const member = (s, x) => get(P(s) + 'member:' + x);
   const isMember = s => ['a', 'b'].some(x => { const m = member(s, x); return !!m && m.uid === uid; });
+  const impOk = (s, imp) => !imp || (typeof imp.src === 'string' && imp.at > 0 && imp.at <= Date.now() && ['a', 'b'].some(x => { const m = member(s, x); return !!m && m.uid === imp.by; }));
   const denied = () => Object.assign(new Error('PERMISSION_DENIED'), { code: 'PERMISSION_DENIED' });
   let seq = 0;
   return {
@@ -737,13 +741,16 @@ function demoBackend() {
     },
     newPhotoId() { return Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, ''); },
     async putChunk(s, pid, i, str) { if (!isMember(s)) throw denied(); set(P(s) + 'pchunk:' + pid + ':' + String(i).padStart(3, '0'), str); },
-    async addPhoto(s, pid, meta, thumb) {
-      if (!isMember(s)) throw denied();
+    async addPhoto(s, pid, meta, thumb, imp) {
+      if (!isMember(s) || !impOk(s, imp)) throw denied();
       set(P(s) + 'thumb:' + pid, thumb);
-      set(P(s) + 'album:' + pid, { ...meta, by: uid, at: Date.now() }); fire(s);
+      set(P(s) + 'album:' + pid, { ...meta, ...(imp ? { by: imp.by, at: imp.at, imp: imp.src } : { by: uid, at: Date.now() }) }); fire(s);
     },
     newLetterId() { return Date.now().toString(36).padStart(9, '0') + (seq++).toString(36).padStart(3, '0') + b64(rand(3)).replace(/[^a-z0-9]/gi, ''); },
-    async addLetter(s, id, m) { if (!isMember(s)) throw denied(); set(P(s) + 'letter:' + id, { from: uid, iv: m.iv, ct: m.ct, at: Date.now() }); fire(s); },
+    async addLetter(s, id, m, imp) {
+      if (!isMember(s) || !impOk(s, imp)) throw denied();
+      set(P(s) + 'letter:' + id, imp ? { from: imp.by, iv: m.iv, ct: m.ct, at: imp.at, imp: imp.src } : { from: uid, iv: m.iv, ct: m.ct, at: Date.now() }); fire(s);
+    },
     watchLetters(s, cb) {
       const l = { s, run() {
         if (!isMember(s)) return cb(null, denied());
@@ -758,8 +765,10 @@ function demoBackend() {
     async putEvent(s, id, e) {                                   // Firebase 규칙과 같은 버전 검사
       if (!isMember(s)) throw denied();
       const k = P(s) + 'event:' + id, cur = get(k), now = Date.now();
-      if (e.v === 1 ? !!cur : (!cur || cur.v !== e.v - 1)) throw denied();
-      set(k, { by: e.v === 1 ? uid : cur.by, at: e.v === 1 ? now : cur.at, up: now, ub: uid, v: e.v, iv: e.iv, ct: e.ct }); fire(s);
+      if (e.v === 1 ? (!!cur || !impOk(s, e.imp)) : (!cur || cur.v !== e.v - 1)) throw denied();
+      const first = e.v === 1, im = first && e.imp;
+      set(k, { by: first ? (im ? im.by : uid) : cur.by, at: first ? (im ? im.at : now) : cur.at, up: now, ub: uid, v: e.v, iv: e.iv, ct: e.ct,
+        ...(im ? { imp: im.src } : cur && cur.imp ? { imp: cur.imp } : {}) }); fire(s);
     },
     async getEvent(s, id) { if (!isMember(s)) throw denied(); const x = get(P(s) + 'event:' + id); return x ? { id, ...x } : null; },
     watchEvents(s, cb) {
@@ -840,6 +849,7 @@ function navigate(slug) {
 function readSlug() {
   let s = location.hash.replace(/^#\/?/, '');
   if (!s && PRETTY && location.pathname.startsWith(BASE)) s = location.pathname.slice(BASE.length);
+  s = s.replace(/\?.*$/, '');                      // #/방?from=… 의 뒷부분은 가져오기용
   if (s === 'index.html') s = '';
   try { s = decodeURIComponent(s); } catch {}
   return s.replace(/\/+$/, '').trim().toLowerCase() || null;
@@ -1060,6 +1070,11 @@ function openChat(slug, meta, key, token) {
     ingest(c, items);
   });
   c.tick = setInterval(tick, 500);
+  if (IMPORT_FROM && !importAsked && IMPORT_FROM !== slug) {      // …/#/새방?from=예전방 으로 들어온 경우
+    importAsked = true;
+    try { history.replaceState(null, '', linkFor(slug)); } catch {}
+    setTimeout(() => startImport(c, IMPORT_FROM), 350);
+  }
   c.usage = 0;
   c.albumUnsub = api.watchAlbum(slug, items => { if (chat === c && items) c.usage = items.reduce((n, x) => n + ((x && x.bytes) || 0), 0); });
   c.letters = []; c.letterData = new Map(); c.opened = getOpened(slug); c.lettersOpen = false;
@@ -1360,7 +1375,7 @@ function parseLetter(text) {
   try { const o = JSON.parse(text); if (o && typeof o.b === 'string') return { title: (o.t || '').trim() || autoTitle(o.b), body: o.b }; } catch {}
   return { title: autoTitle(text), body: text };                     // 제목 없이 저장된 이전 편지
 }
-const isUnread = (c, x) => x.from !== api.uid && !c.opened.has(x.id);
+const isUnread = (c, x) => x.from !== api.uid && !x.imp && !c.opened.has(x.id);   // 다른 방에서 가져온 편지는 이미 읽은 편지
 
 async function ingestLetters(c, items) {
   const list = items.filter(x => x && x.iv && x.ct).sort((a, b) => (b.at || 0) - (a.at || 0) || (a.id < b.id ? 1 : -1));
@@ -1908,6 +1923,148 @@ $('#ev-del').addEventListener('click', () => {
     },
   });
 });
+
+/* =========================================================
+   다른 방에서 가져오기 (예: 상대가 더 이상 못 들어오는 방 → 새 방)
+   주소: …/chat/#/새방?from=예전방 → 새 방에 들어온 뒤 예전 방 비밀번호를 넣으면
+   사진(원본)·편지·일정을 예전 방 키로 풀어 이 방 키로 다시 잠가 복사. 예전 방은 그대로 둠.
+   원래 날짜·작성자(나/상대)는 유지하고, 이미 옮긴 것은 다시 실행해도 건너뜀
+   ========================================================= */
+const IMPORT_FROM = (() => {
+  const h = location.hash, q = h.includes('?') ? h.slice(h.indexOf('?')) : '';
+  const v = (new URLSearchParams(location.search).get('from') || new URLSearchParams(q).get('from') || '').trim().toLowerCase();
+  return SLUG_RE.test(v) ? v : null;
+})();
+let importAsked = false;
+const once = watch => new Promise((res, rej) => {        // watch…() 의 첫 결과만 받고 구독 해제
+  let un = null, done = false;
+  un = watch((items, err) => {
+    if (done) return; done = true;
+    setTimeout(() => { try { un && un(); } catch {} });
+    items ? res(items) : rej(err || new Error('denied'));
+  });
+});
+const fmtMB = n => (n / 1048576 >= 10 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + 'MB';
+
+async function startImport(c, from) {
+  if (chat !== c) return;
+  let meta = null;
+  try { meta = await api.getMeta(from); } catch (e) { console.warn(e); }
+  if (chat !== c) return;
+  if (!meta) { toast(`'${from}' 방을 찾을 수 없어요`, 3000); return; }
+  openSheet({
+    title: '다른 방에서 가져오기',
+    text: `'${from}' 방의 사진·편지·일정을 이 방으로 복사해요. '${from}' 방 비밀번호를 입력하세요.`,
+    type: 'password', okLabel: '다음', lockSlug: from,
+    onOk: async pw => {
+      if (lockedFor(from)) return lockMsg(lockedFor(from));
+      const { key, token } = await keysFromMaster(await deriveMaster(pw, meta.salt, meta.iter || ITER));
+      const mem = await api.getMembers(from);
+      const slot = mem ? ['a', 'b'].find(x => mem[x] && mem[x].uid === api.uid) : null;
+      if (!slot) return `이 휴대폰(브라우저)은 '${from}' 방 참여자가 아니라서 가져올 수 없어요. '${from}' 방에 지금도 들어갈 수 있는 휴대폰에서 열어 주세요.`;
+      if (mem[slot].token !== token) { noteFail(from); return wrongMsg(from); }
+      noteSuccess(from);
+      const plan = await planImport(c, from, key);
+      if (chat !== c) return null;
+      if (!plan.total) { toast(plan.skipped ? '이미 다 옮겼어요' : `'${from}' 방에 옮길 내용이 없어요`, 3000); return null; }
+      setTimeout(() => confirmImport(c, plan));                // 이 창이 닫힌 뒤 확인 창
+      return null;
+    },
+  });
+}
+async function planImport(c, from, key) {
+  const [sp, sl, se, dp, dl, de, dm] = await Promise.all([
+    once(cb => api.watchAlbum(from, cb)), once(cb => api.watchLetters(from, cb)), once(cb => api.watchEvents(from, cb)),
+    once(cb => api.watchAlbum(c.slug, cb)), once(cb => api.watchLetters(c.slug, cb)), once(cb => api.watchEvents(c.slug, cb)),
+    api.getMembers(c.slug),
+  ]);
+  const done = new Set([...dp, ...dl, ...de].map(x => x && x.imp).filter(Boolean));
+  const fresh = (list, tag) => list.filter(x => x && x.iv && !done.has(`${from}/${tag}/${x.id}`)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const photos = fresh(sp, 'p'), letters = fresh(sl, 'l'), events = fresh(se, 'e');
+  const other = dm ? ['a', 'b'].map(x => dm[x] && dm[x].uid).find(u => u && u !== api.uid) || null : null;   // 이 방의 상대
+  const total = photos.length + letters.length + events.length;
+  return {
+    from, key, done, photos, letters, events, other, total,
+    skipped: sp.length + sl.length + se.length - total,
+    bytes: photos.reduce((n, x) => n + (x.bytes || 0), 0),
+    used: dp.reduce((n, x) => n + ((x && x.bytes) || 0), 0),
+  };
+}
+function confirmImport(c, P) {
+  if (chat !== c) return;
+  const parts = [P.photos.length && `사진 ${P.photos.length}장(${fmtMB(P.bytes)})`, P.letters.length && `편지 ${P.letters.length}통`, P.events.length && `일정 ${P.events.length}개`].filter(Boolean);
+  const full = P.used + P.bytes > ALBUM_LIMIT;
+  openSheet({
+    title: '이 방으로 복사할까요?', noInput: true, okLabel: '복사',
+    text: full ? `사진이 이 방 앨범 용량(1GB)을 넘어서 옮길 수 없어요. 이 방 사진을 조금 지운 뒤 다시 해 주세요.`
+      : `${parts.join(' · ')}를 이 방으로 복사해요. 날짜와 쓴 사람은 그대로 유지되고, '${P.from}' 방 내용은 지워지지 않아요.` +
+        (P.skipped ? ` 이미 옮긴 ${P.skipped}개는 건너뛰어요.` : '') + (P.other ? '' : ' (이 방에 상대가 아직 없어서, 상대가 쓴 것도 내가 쓴 것으로 들어가요.)'),
+    enableWhen: () => !full,
+    onOk: async () => (full ? '용량이 부족해요' : runImport(c, P)),
+  });
+}
+async function runImport(c, P) {
+  if (chat !== c) return null;
+  const say = t => { if (chat === c) $('#sh-text').textContent = t; };
+  const author = u => (u === api.uid || !P.other ? api.uid : P.other);
+  const src = { slug: P.from, key: P.key };
+  let nL = 0, nE = 0, nP = 0, bad = 0;
+  c.uploading = true;                                               // 옮기는 동안에는 자동 잠금 안 함
+  try {
+    for (const [i, x] of P.letters.entries()) {
+      const k = `${P.from}/l/${x.id}`; if (P.done.has(k)) continue;
+      say(`편지 옮기는 중… ${i + 1} / ${P.letters.length}`);
+      let text;
+      try { text = await unseal(P.key, `${P.from}/letter/${x.id}`, x.iv, x.ct); } catch { bad++; P.done.add(k); continue; }
+      const id = api.newLetterId(c.slug);
+      await api.addLetter(c.slug, id, await seal(c.key, `${c.slug}/letter/${id}`, text), { by: author(x.from), at: x.at || Date.now(), src: k });
+      P.done.add(k); nL++;
+    }
+    for (const [i, x] of P.events.entries()) {
+      const k = `${P.from}/e/${x.id}`; if (P.done.has(k)) continue;
+      say(`일정 옮기는 중… ${i + 1} / ${P.events.length}`);
+      const p = await openEv(src, x);
+      if (!p) { bad++; P.done.add(k); continue; }
+      const id = api.newEventId(c.slug), m = await seal(c.key, evAad(c, id), JSON.stringify(p));
+      await api.putEvent(c.slug, id, { v: 1, iv: m.iv, ct: m.ct, imp: { by: author(x.by), at: x.at || Date.now(), src: k } });
+      P.done.add(k); nE++;
+    }
+    for (const [i, it] of P.photos.entries()) {
+      const k = `${P.from}/p/${it.id}`; if (P.done.has(k)) continue;
+      say(`사진 옮기는 중… ${i + 1} / ${P.photos.length}`);
+      let orig, th;
+      try {
+        const [ct, tct] = await Promise.all([api.getPhoto(P.from, it.id), api.getThumb(P.from, it.id)]);
+        orig = await unsealBytes(P.key, `${P.from}/photo/${it.id}`, it.iv, ct);       // 원본 그대로
+        th = await unsealBytes(P.key, `${P.from}/thumb/${it.id}`, it.tiv, tct);
+      } catch (e) { if (isDenied(e)) throw e; bad++; P.done.add(k); continue; }
+      const pid = api.newPhotoId(c.slug);
+      const f = await sealBytes(c.key, `${c.slug}/photo/${pid}`, orig);
+      const t = await sealBytes(c.key, `${c.slug}/thumb/${pid}`, th);
+      orig = th = null;
+      const parts = Math.ceil(f.ct.length / CHUNK);
+      try {
+        for (let j = 0; j < parts; j++) {
+          await api.putChunk(c.slug, pid, j, f.ct.slice(j * CHUNK, (j + 1) * CHUNK));
+          if (parts > 1) say(`사진 옮기는 중… ${i + 1} / ${P.photos.length} (${Math.round((j + 1) / parts * 100)}%)`);
+        }
+        const meta = { iv: f.iv, tiv: t.iv, parts, w: it.w, h: it.h, bytes: f.ct.length + t.ct.length };
+        if (it.type) meta.type = String(it.type).slice(0, 40);
+        await api.addPhoto(c.slug, pid, meta, t.ct, { by: author(it.by), at: it.at || Date.now(), src: k });
+      } catch (err) { api.deletePhoto(c.slug, pid).catch(() => {}); throw err; }
+      P.done.add(k); nP++;
+    }
+  } catch (err) {
+    console.warn(err);
+    c.uploading = false;
+    const sofar = nP + nL + nE;
+    return (isDenied(err) ? '저장 권한이 없어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.' : '옮기다가 멈췄어요. 인터넷 연결을 확인하고 ‘복사’를 다시 누르면 이어서 해요.') +
+      (sofar ? ` (지금까지 ${sofar}개 옮김)` : '');
+  }
+  c.uploading = false;
+  toast([`다 옮겼어요`, nP && `사진 ${nP}장`, nL && `편지 ${nL}통`, nE && `일정 ${nE}개`].filter(Boolean).join(' · ') + (bad ? ` (열 수 없는 ${bad}개는 건너뜀)` : ''), 4500);
+  return null;
+}
 
 /* =========================================================
    사진 보내기: 원본 그대로(압축 없음) 방 키로 암호화 → 1MB 조각으로 나눠 업로드
