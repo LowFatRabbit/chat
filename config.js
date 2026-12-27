@@ -18,7 +18,7 @@ window.CHAT_CONFIG = {
   },
 
   // 상대가 읽은 뒤 삭제까지 걸리는 시간(초). 5~120 사이.
-  ttlSeconds: 20,
+  ttlSeconds: 30,
 
   // true: https://아이디.github.io/chat/방링크  (go 링크처럼 짧은 주소)
   // false: https://아이디.github.io/chat/#/방링크
