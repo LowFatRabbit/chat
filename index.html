@@ -68,6 +68,8 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .title{font-size:24px;font-weight:700;margin:18px 0 4px;word-break:break-word}
 .sub{color:var(--sub);font-size:15px;margin:0 0 24px;word-break:break-all}
 .gate-note{color:var(--sub);font-size:14px;line-height:1.5;margin:-14px 0 18px;word-break:keep-all}
+#v-gate.locked .mini-note,#v-gate.locked .title,#v-gate.locked #g-link,#v-gate.locked #g-note,#v-gate.locked [data-home]{display:none}
+#v-gate.locked .stack{padding-top:6vh}
 .check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
 .linkbox{display:block;width:100%;background:var(--card);border:0;border-radius:12px;padding:16px;font-size:16px;color:var(--blue);word-break:break-all;text-align:center;margin-top:4px}
 .btns{display:flex;gap:10px;width:100%}.btns .btn{margin-top:10px}
@@ -939,7 +941,7 @@ async function route() {
     try { await unlock(slug, meta, unb64(cached), my); return; }
     catch (e) {
       ss.del('k:' + slug);
-      if (e instanceof RejoinPending && my === routeSeq) { showGate(slug, meta); waitRejoin(slug, meta, e.master); return; }   // 자리가 새 기기로 바뀐 예전 기기
+      if (e instanceof RejoinPending && my === routeSeq) { ss.del('lk:' + slug); showGate(slug, meta, '', false); waitRejoin(slug, meta, e.master); return; }   // 자리가 새 기기로 바뀐 예전 기기
     }
   }
   if (my !== routeSeq) return;
@@ -1051,9 +1053,14 @@ $('#m-create').addEventListener('click', () => { const s = missingSlug; navigate
 /* ---------- 입장 (비밀번호) ---------- */
 let gateCtx = null;
 let gateTimer = null;
-function showGate(slug, meta, note) {
+function showGate(slug, meta, note, locked) {
   show('gate');
   gateCtx = { slug, meta };
+  // 자동 잠금 화면: 다른 안내 없이 비밀번호 칸과 '제출' 버튼만 (새로고침해도 같은 탭에서는 유지)
+  if (locked === undefined) locked = ss.get('lk:' + slug) === '1';
+  $('#v-gate').classList.toggle('locked', !!locked);
+  const btn = $('#g-submit'); btn.textContent = locked ? '제출' : '입장'; delete btn.dataset.label;
+  $('#g-pw').placeholder = locked ? '' : '필수';
   $('#g-link').textContent = shortLink(slug);
   $('#g-note').textContent = note || ''; $('#g-note').hidden = !note;
   $('#g-err').textContent = '';
@@ -1091,7 +1098,7 @@ $('#f-gate').addEventListener('submit', async e => {
     await unlock(slug, meta, master, my);
     noteSuccess(slug);
   } catch (e2) {
-    if (e2 instanceof RejoinPending) { noteSuccess(slug); waitRejoin(slug, meta, e2.master); }
+    if (e2 instanceof RejoinPending) { noteSuccess(slug); ss.del('lk:' + slug); $('#v-gate').classList.remove('locked'); waitRejoin(slug, meta, e2.master); }
     else if (e2 instanceof WrongPassword) { noteFail(slug); $('#g-err').textContent = e2 instanceof ThirdParty && !lockedFor(slug) ? e2.message : wrongMsg(slug); $('#g-pw').select(); }
     else $('#g-err').textContent = e2 instanceof UserError ? e2.message : '입장하지 못했어요: ' + (e2.message || e2);
   } finally { busy(btn, false); }
@@ -1138,7 +1145,7 @@ async function unlock(slug, meta, master, my) {
     catch (e) { if (isDenied(e)) throw new WrongPassword('비밀번호가 맞지 않아요.'); throw e; }
   }
   if (my !== routeSeq) return;
-  ss.set('k:' + slug, b64(master));
+  ss.set('k:' + slug, b64(master)); ss.del('lk:' + slug);
   openChat(slug, meta, key, token, new Set([api.uid, ...String(members && members[slot] && members[slot].prev || '').split(',').filter(Boolean)]));
 }
 
@@ -1166,7 +1173,7 @@ function openChat(slug, meta, key, token, me) {
         api.getMeta(slug).then(m => {
           if (my !== routeSeq) return;
           if (!m) showMissing(slug, '이 메모는 삭제됐어요.');
-          else showGate(slug, meta, '다른 기기가 이 자리로 들어와서 연결이 끊겼어요. 이 기기로 다시 들어오려면 비밀번호를 입력하세요.');
+          else { ss.del('lk:' + slug); showGate(slug, meta, '다른 기기가 이 자리로 들어와서 연결이 끊겼어요. 이 기기로 다시 들어오려면 비밀번호를 입력하세요.', false); }
         }, () => showGate(slug, meta));
         return;
       }
@@ -1398,7 +1405,8 @@ function idleCheck() {
     ss.del('k:' + slug);                                        // 이 탭에 기억해 둔 열쇠도 지움
     leaveChat();
     routeSeq++;
-    showGate(slug, meta, `${Math.round(idleMs() / 60000) || 1}분 동안 사용하지 않아 잠겼어요. 비밀번호를 다시 입력하세요.`);
+    ss.set('lk:' + slug, '1');
+    showGate(slug, meta, '', true);
   } finally { locking = false; }
   return true;
 }
