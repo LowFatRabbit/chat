@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>관리</title>
+<style>
+  :root{
+    --bg:#f2f2f7;--card:#fff;--text:#000;--sub:#8a8a8e;--sep:rgba(60,60,67,.29);
+    --blue:#007aff;--danger:#ff3b30;--field:#e5e5ea;--warn:#ff9500;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  }
+  @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#8d8d93;--sep:rgba(84,84,88,.65);--blue:#0a84ff;--danger:#ff453a;--field:#2c2c2e;--warn:#ff9f0a}}
+  *{box-sizing:border-box;margin:0}
+  [hidden]{display:none!important}
+  html,body{background:var(--bg);color:var(--text)}
+  body{min-height:100vh;-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:10px 4px 18px}
+  h1{font-size:32px;font-weight:700;letter-spacing:-.02em}
+  .txt-btn{border:0;background:none;color:var(--blue);font-size:17px;padding:6px 2px}
+  .txt-btn:disabled{opacity:.4}
+  .card{background:var(--card);border-radius:14px;padding:16px}
+  .center{text-align:center;padding:32px 20px}
+  .center p{color:var(--sub);font-size:15px;line-height:1.55;margin-top:8px}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:600;background:var(--blue);color:#fff;margin-top:18px}
+  .btn:disabled{opacity:.45}
+  .err{color:var(--danger);font-size:14px;line-height:1.5;margin-top:12px;white-space:pre-line}
+  .who{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--sub);margin:0 4px 10px}
+  .who b{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sum-title{font-size:15px;color:var(--sub)}
+  .sum-big{font-size:22px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:4px;background:var(--field);overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px;transition:width .3s}
+  .bar.warn i{background:var(--warn)}
+  .bar.full i{background:var(--danger)}
+  .note{font-size:13px;color:var(--sub);line-height:1.5;margin-top:10px}
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 4px 8px}
+  .tools h2{font-size:13px;font-weight:400;color:var(--sub);text-transform:none}
+  .seg{display:flex;background:var(--field);border-radius:9px;padding:2px}
+  .seg button{border:0;background:none;color:var(--text);font-size:13px;padding:5px 10px;border-radius:7px}
+  .seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .rooms{display:flex;flex-direction:column;gap:10px}
+  .room{background:var(--card);border-radius:14px;padding:14px 16px}
+  .r-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .r-name{font-size:17px;font-weight:600;word-break:break-word}
+  .r-slug{display:inline-block;font-size:14px;color:var(--blue);text-decoration:none;margin-top:2px;word-break:break-all}
+  .r-size{flex:none;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+  .r-size small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+  .r-rows{margin-top:10px;font-size:14px;line-height:1.6;color:var(--sub)}
+  .r-rows b{color:var(--text);font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{font-size:13px;background:var(--bg);border-radius:7px;padding:4px 8px;font-variant-numeric:tabular-nums}
+  .chip.alert{color:var(--warn)}
+  .r-foot{display:flex;justify-content:flex-end;margin-top:12px;border-top:.5px solid var(--sep);padding-top:10px}
+  .del{border:0;background:none;color:var(--danger);font-size:15px;font-weight:600;padding:6px 2px}
+  .loading{color:var(--sub);font-size:14px;margin-top:8px}
+  .empty{text-align:center;color:var(--sub);padding:30px 0;font-size:15px}
+  /* 확인창 */
+  .dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:20px}
+  .dlg-box{width:100%;max-width:380px;background:var(--card);border-radius:16px;padding:22px 20px 16px}
+  .dlg-box h3{font-size:18px;font-weight:600;text-align:center}
+  .dlg-box p{font-size:14px;line-height:1.55;color:var(--sub);margin-top:10px;text-align:center}
+  .dlg-box input{width:100%;margin-top:14px;border:0;outline:0;border-radius:10px;background:var(--field);color:var(--text);font:inherit;font-size:17px;padding:11px 12px;text-align:center}
+  .dlg-btns{display:flex;gap:10px;margin-top:16px}
+  .dlg-btns button{flex:1;border:0;border-radius:11px;padding:12px;font-size:16px;font-weight:600;background:var(--field);color:var(--text)}
+  .dlg-btns .danger{background:var(--danger);color:#fff}
+  .dlg-btns button:disabled{opacity:.4}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(8px);opacity:0;pointer-events:none;background:rgba(30,30,32,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;transition:.2s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>메모 관리</h1>
+    <button class="txt-btn" id="refresh" hidden>새로고침</button>
+  </header>
+
+  <section id="v-loading" class="card center"><p>불러오는 중…</p></section>
+
+  <section id="v-login" class="card center" hidden>
+    <h2 style="font-size:20px;font-weight:600">마스터 로그인</h2>
+    <p>마스터로 지정된 구글 계정으로 로그인하면 모든 메모를 보고 지울 수 있어요. 메모 내용은 암호화되어 있어서 여기서도 보이지 않아요.</p>
+    <button class="btn" id="login">Google로 로그인</button>
+    <p class="err" id="login-err"></p>
+  </section>
+
+  <section id="v-error" class="card center" hidden>
+    <p id="error-text"></p>
+  </section>
+
+  <section id="v-list" hidden>
+    <div class="who"><b id="who"></b><button class="txt-btn" id="logout" style="font-size:15px">로그아웃</button></div>
+    <div class="card">
+      <div class="sum-title" id="sum-title">전체</div>
+      <div class="sum-big" id="sum-big">–</div>
+      <div class="bar" id="sum-bar"><i></i></div>
+      <p class="note" id="sum-note"></p>
+    </div>
+    <div class="tools">
+      <h2 id="count-title">메모</h2>
+      <div class="seg" role="group" aria-label="정렬">
+        <button class="on" data-sort="new">최근 만든 순</button>
+        <button data-sort="size">용량 큰 순</button>
+      </div>
+    </div>
+    <div class="rooms" id="rooms"></div>
+  </section>
+</main>
+
+<div class="dlg" id="dlg" hidden>
+  <div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <h3 id="dlg-title"></h3>
+    <p id="dlg-text"></p>
+    <input id="dlg-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p class="err" id="dlg-err" style="text-align:center"></p>
+    <div class="dlg-btns"><button id="dlg-cancel" type="button">취소</button><button id="dlg-ok" class="danger" type="button" disabled>영구 삭제</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+/* =========================================================
+   메모 관리(마스터 전용)
+   · 구글 로그인 → Firebase 규칙이 마스터 계정인지 확인 (다른 계정은 아무것도 못 봄)
+   · 모든 메모: 이름·링크·만든 날·참여자·사진 용량·편지/일정/안 읽은 메시지 수
+   · 강제 삭제: 링크 이름을 입력해 확인 → 사진 조각부터 나눠 지운 뒤 메모 전체 삭제
+   · 채팅 앱(익명 로그인)과 로그인 정보를 따로 보관해서, 이 페이지에 로그인해도 채팅 기기 정보는 그대로
+   ========================================================= */
+const SDK = '13.4.0';
+const PAGE = new URL('.', location.href);
+const $ = s => document.querySelector(s);
+const GiB = 1024 ** 3;
+
+let CFG = {};
+try { await import(new URL('config.js?t=' + Date.now(), PAGE).href); } catch (e) { console.warn(e); }
+CFG = Object.assign({ firebase: null, albumGB: 1, prettyUrls: undefined }, window.CHAT_CONFIG || {});
+const LIMIT = Math.min(Math.max(Number(CFG.albumGB) || 1, 0.1), 1000) * GiB;
+const PRETTY = CFG.prettyUrls === undefined ? /\.github\.io$/.test(location.hostname) : !!CFG.prettyUrls;
+
+const SLUG_RE = /^[a-z0-9-]{2,40}$/;
+const fmtSize = n => {
+  if (n >= GiB) return (n / GiB).toFixed(2) + 'GB';
+  if (n >= 1048576) return (n / 1048576 >= 100 ? Math.round(n / 1048576) : (n / 1048576).toFixed(1)) + 'MB';
+  if (n > 0) return Math.max(1, Math.round(n / 1024)) + 'KB';
+  return '0MB';
+};
+const pct = n => { const v = n / LIMIT * 100; return v > 0 && v < 0.1 ? '0.1% 미만' : v.toFixed(1) + '%'; };
+const limitLabel = () => { const g = LIMIT / GiB; return (Number.isInteger(g) ? g : g.toFixed(1)) + 'GB'; };
+const fmtDate = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtDay = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
+const linkFor = s => (PRETTY ? new URL(s, PAGE) : new URL('#/' + s, PAGE)).href;
+const isDenied = e => !!e && (e.code === 'PERMISSION_DENIED' || /permission[_ ]denied/i.test(String(e.message || e)));
+let toastT = 0;
+function toast(t, ms = 2400) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms); }
+function view(name) { for (const v of ['loading', 'login', 'error', 'list']) $('#v-' + v).hidden = v !== name; $('#refresh').hidden = name !== 'list'; }
+
+/* ---------- 백엔드 1) Firebase ---------- */
+async function firebaseBackend() {
+  const [{ initializeApp }, A, D] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-database.js`),
+  ]);
+  const app = initializeApp(CFG.firebase, 'master');             // 이름을 따로 줘서 채팅 앱의 익명 로그인과 섞이지 않음
+  const auth = A.getAuth(app), db = D.getDatabase(app);
+  await auth.authStateReady();
+  const base = String(CFG.firebase.databaseURL || '').replace(/\/+$/, '');
+  // 하위 항목 이름만 받기(shallow) → 사진 원본 같은 큰 데이터는 내려받지 않음
+  async function names(path) {
+    const tok = await auth.currentUser.getIdToken();
+    const res = await fetch(`${base}/${path}.json?shallow=true&auth=${encodeURIComponent(tok)}`, { cache: 'no-store' });
+    if (res.status === 401 || res.status === 403) throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return Object.keys((await res.json()) || {});
+  }
+  const val = async path => (await D.get(D.ref(db, path))).val();
+  return {
+    user: () => auth.currentUser,
+    onUser: cb => A.onAuthStateChanged(auth, cb),
+    async login() { const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await A.signInWithPopup(auth, p); },
+    logout: () => A.signOut(auth),
+    listRooms: () => names('rooms'),
+    async roomInfo(s) {
+      const R = `rooms/${s}`;
+      const [meta, members, album, messages, letters, events, rejoin] = await Promise.all([
+        val(`${R}/meta`), val(`${R}/members`), val(`${R}/album`),
+        names(`${R}/messages`), names(`${R}/letters`), names(`${R}/events`), names(`${R}/rejoin`),
+      ]);
+      return {
+        meta, members: members || {},
+        photos: Object.entries(album || {}).map(([id, x]) => ({ id, bytes: (x && x.bytes) || 0 })),
+        counts: { messages: messages.length, letters: letters.length, events: events.length, rejoin: rejoin.length },
+      };
+    },
+    deletePhotoData: (s, pid) => D.remove(D.ref(db, `rooms/${s}/albumData/${pid}`)),
+    deleteRoom: s => D.remove(D.ref(db, `rooms/${s}`)),
+  };
+}
+
+/* ---------- 백엔드 2) 데모 (config.js 미설정 · 채팅 앱 데모 데이터와 같은 브라우저 저장소) ---------- */
+function demoBackend() {
+  const PRE = 'demo:', MASTER = 'master@demo';
+  const subs = new Set();
+  let user = null; try { user = JSON.parse(sessionStorage.getItem('demo-master') || 'null'); } catch {}
+  const keys = () => Object.keys(localStorage).filter(k => k.startsWith(PRE));
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const denied = () => Object.assign(new Error('PERMISSION_DENIED'), { code: 'PERMISSION_DENIED' });
+  const need = () => { if (!user || user.email !== MASTER) throw denied(); };      // Firebase 규칙 흉내: 마스터만
+  const emit = () => subs.forEach(f => f(user));
+  return {
+    user: () => user,
+    onUser: cb => { subs.add(cb); setTimeout(() => cb(user)); return () => subs.delete(cb); },
+    async login() {
+      const as = new URLSearchParams(location.search).get('as');          // 테스트용: ?as=다른계정
+      user = { email: as || MASTER, displayName: '데모' }; sessionStorage.setItem('demo-master', JSON.stringify(user)); emit();
+    },
+    async logout() { user = null; sessionStorage.removeItem('demo-master'); emit(); },
+    async listRooms() {
+      need();
+      const out = new Set();
+      for (const k of keys()) { const m = /^demo:([a-z0-9-]+):/.exec(k); if (m) out.add(m[1]); }
+      return [...out];
+    },
+    async roomInfo(s) {
+      need();
+      const P = PRE + s + ':', ks = keys().filter(k => k.startsWith(P)), pick = t => ks.filter(k => k.startsWith(P + t + ':'));
+      return {
+        meta: get(P + 'meta'), members: { a: get(P + 'member:a'), b: get(P + 'member:b') },
+        photos: pick('album').map(k => ({ id: k.slice((P + 'album:').length), bytes: (get(k) || {}).bytes || 0 })),
+        counts: { messages: pick('msg').length, letters: pick('letter').length, events: pick('event').length, rejoin: pick('rejoin').length },
+      };
+    },
+    async deletePhotoData(s, pid) { need(); for (const k of keys()) if (k.startsWith(`${PRE}${s}:pchunk:${pid}:`)) localStorage.removeItem(k); },
+    async deleteRoom(s) { need(); for (const k of keys()) if (k.startsWith(`${PRE}${s}:`)) localStorage.removeItem(k); },
+  };
+}
+
+/* ---------- 화면 ---------- */
+let api = null, rooms = new Map(), sortBy = 'new', loadSeq = 0;
+
+function loginError(e) {
+  const code = (e && e.code) || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return '';
+  if (code === 'auth/popup-blocked') return '로그인 창이 막혔어요. 버튼을 다시 눌러 주세요.';
+  if (code === 'auth/unauthorized-domain') return `이 주소에서 구글 로그인이 아직 허용되지 않았어요.\nFirebase 콘솔 → Authentication → 설정 → 승인된 도메인에 ‘${location.hostname}’을 추가해 주세요.`;
+  if (code === 'auth/operation-not-allowed') return '구글 로그인이 꺼져 있어요.\nFirebase 콘솔 → Authentication → 로그인 방법에서 Google을 사용 설정해 주세요.';
+  if (code === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  return `로그인하지 못했어요 (${code || (e && e.message) || '알 수 없는 오류'})`;
+}
+$('#login').addEventListener('click', async () => {
+  const btn = $('#login'); btn.disabled = true; $('#login-err').textContent = '';
+  try { await api.login(); } catch (e) { console.warn(e); $('#login-err').textContent = loginError(e); }
+  finally { btn.disabled = false; }
+});
+$('#logout').addEventListener('click', () => api.logout());
+$('#refresh').addEventListener('click', () => loadAll());
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  sortBy = b.dataset.sort;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  renderList();
+}));
+
+async function loadAll() {
+  const my = ++loadSeq;
+  view('list');
+  $('#refresh').disabled = true;
+  $('#rooms').replaceChildren(Object.assign(document.createElement('p'), { className: 'empty', textContent: '메모 목록을 불러오는 중…' }));
+  let slugs;
+  try { slugs = (await api.listRooms()).filter(s => SLUG_RE.test(s)); }
+  catch (e) {
+    console.warn(e);
+    if (my !== loadSeq) return;
+    $('#refresh').disabled = false;
+    if (isDenied(e)) {
+      view('error');
+      const u = api.user();
+      $('#error-text').textContent = `‘${(u && u.email) || '이 계정'}’에는 마스터 권한이 없어요.\n마스터 계정으로 다시 로그인하거나, Firebase 규칙을 새로 게시했는지 확인해 주세요.`;
+      const b = Object.assign(document.createElement('button'), { className: 'btn', textContent: '다른 계정으로 로그인' });
+      b.addEventListener('click', () => api.logout());
+      $('#v-error').replaceChildren($('#error-text'), b);
+      return;
+    }
+    toast('목록을 불러오지 못했어요 · 새로고침을 눌러 주세요', 3500); return;
+  }
+  if (my !== loadSeq) return;
+  rooms = new Map(slugs.map(s => [s, { slug: s, info: null, error: null }]));
+  renderList();
+  // 메모별 정보는 4개씩 나눠서
+  const queue = [...slugs];
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+    while (queue.length) {
+      const s = queue.shift(), r = rooms.get(s);
+      try { r.info = await api.roomInfo(s); } catch (e) { console.warn(e); r.error = e; }
+      if (my !== loadSeq) return;
+      renderRoom(r); renderSummary();
+    }
+  }));
+  if (my !== loadSeq) return;
+  $('#refresh').disabled = false;
+  renderList();
+}
+const sizeOf = r => (r.info ? r.info.photos.reduce((n, p) => n + p.bytes, 0) : 0);
+const createdOf = r => (r.info && r.info.meta && r.info.meta.createdAt) || 0;
+function renderSummary() {
+  const all = [...rooms.values()], bytes = all.reduce((n, r) => n + sizeOf(r), 0), photos = all.reduce((n, r) => n + (r.info ? r.info.photos.length : 0), 0);
+  const done = all.every(r => r.info || r.error);
+  $('#sum-title').textContent = `메모 ${all.length}개 · 사진 ${photos}장${done ? '' : ' (계산 중)'}`;
+  $('#sum-big').textContent = `${fmtSize(bytes)} / ${limitLabel()}`;
+  const ratio = bytes / LIMIT, bar = $('#sum-bar');
+  bar.firstElementChild.style.width = Math.min(100, ratio * 100) + '%';
+  bar.classList.toggle('warn', ratio >= .8 && ratio < 1); bar.classList.toggle('full', ratio >= 1);
+  $('#sum-note').textContent = `사진이 전체 용량의 ${pct(bytes)}를 쓰고 있어요. 메시지·편지·일정은 아주 작아서 빠져 있고, 정확한 값은 Firebase 콘솔 → Realtime Database → 사용량에서 볼 수 있어요.`;
+  $('#count-title').textContent = `메모 ${all.length}개`;
+}
+function renderList() {
+  const list = [...rooms.values()].sort((a, b) => (sortBy === 'size' ? sizeOf(b) - sizeOf(a) : createdOf(b) - createdOf(a)) || a.slug.localeCompare(b.slug));
+  const box = $('#rooms');
+  if (!list.length) { box.replaceChildren(Object.assign(document.createElement('p'), { className: 'empty', textContent: '만들어진 메모가 없어요' })); renderSummary(); return; }
+  box.replaceChildren(...list.map(r => { if (!r.el) renderRoom(r, true); return r.el; }));
+  renderSummary();
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }   // textContent → HTML 주입 불가
+function renderRoom(r, fresh) {
+  const card = r.el || (r.el = el('article', 'room'));
+  card.dataset.slug = r.slug;
+  const head = el('div', 'r-head'), left = el('div');
+  const meta = r.info && r.info.meta;
+  left.append(el('div', 'r-name', meta ? (meta.name || '(이름 없음)') : r.info ? '(정보가 없는 메모)' : r.slug));
+  const a = el('a', 'r-slug', '/' + r.slug); a.href = linkFor(r.slug); a.target = '_blank'; a.rel = 'noopener noreferrer';
+  left.append(a);
+  head.append(left);
+  const body = [];
+  if (!r.info && !r.error) body.push(el('p', 'loading', '불러오는 중…'));
+  else if (r.error) body.push(el('p', 'loading', isDenied(r.error) ? '이 메모 정보를 읽을 권한이 없어요' : '정보를 불러오지 못했어요'));
+  else {
+    const { members, photos, counts } = r.info, bytes = sizeOf(r);
+    const size = el('div', 'r-size', fmtSize(bytes)); size.append(el('small', null, `사진 ${photos.length}장`)); head.append(size);
+    const rows = el('div', 'r-rows');
+    const line = (k, v) => { const p = el('div'); p.append(k + ' '); p.append(el('b', null, v)); rows.append(p); };
+    line('만든 날', meta && meta.createdAt ? fmtDate.format(new Date(meta.createdAt)) : '알 수 없음');
+    const joined = ['a', 'b'].map(x => members[x]).filter(Boolean);
+    line('참여', joined.length === 2 ? `2명 (${joined.map(m => m.joinedAt ? fmtDay.format(new Date(m.joinedAt)) : '?').join(', ')} 입장)`
+      : joined.length === 1 ? '1명 · 상대가 아직 안 들어옴' : '0명');
+    body.push(rows);
+    const chips = el('div', 'chips');
+    chips.append(el('span', 'chip', `편지 ${counts.letters}`), el('span', 'chip', `일정 ${counts.events}`), el('span', 'chip', `안 읽은 메시지 ${counts.messages}`));
+    if (counts.rejoin) chips.append(el('span', 'chip alert', `다시 들어가기 요청 ${counts.rejoin}`));
+    body.push(chips);
+  }
+  const foot = el('div', 'r-foot'), del = el('button', 'del', '강제 삭제'); del.type = 'button';
+  del.disabled = !r.info && !r.error;
+  del.addEventListener('click', () => confirmDelete(r));
+  foot.append(del);
+  card.replaceChildren(head, ...body, foot);
+}
+
+/* ---------- 강제 삭제 ---------- */
+let dlgCtx = null;
+function closeDlg() { if (dlgCtx && dlgCtx.busy) return; dlgCtx = null; $('#dlg').hidden = true; }
+$('#dlg-cancel').addEventListener('click', closeDlg);
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+$('#dlg-input').addEventListener('input', () => { if (dlgCtx) $('#dlg-ok').disabled = dlgCtx.busy || $('#dlg-input').value.trim().toLowerCase() !== dlgCtx.r.slug; });
+function confirmDelete(r) {
+  const info = r.info, name = (info && info.meta && info.meta.name) || r.slug;
+  dlgCtx = { r, busy: false };
+  $('#dlg-title').textContent = `‘${name}’ 강제 삭제`;
+  $('#dlg-text').textContent = info
+    ? `메시지 ${info.counts.messages}개 · 사진 ${info.photos.length}장(${fmtSize(sizeOf(r))}) · 편지 ${info.counts.letters}통 · 일정 ${info.counts.events}개가 두 사람 모두에게서 영구히 지워지고 되돌릴 수 없어요. 확인을 위해 아래에 링크 이름 ‘${r.slug}’를 입력하세요.`
+    : `이 메모의 모든 내용이 영구히 지워지고 되돌릴 수 없어요. 확인을 위해 아래에 링크 이름 ‘${r.slug}’를 입력하세요.`;
+  const inp = $('#dlg-input'); inp.value = ''; inp.placeholder = r.slug; inp.disabled = false;
+  $('#dlg-err').textContent = ''; $('#dlg-ok').disabled = true; $('#dlg-ok').textContent = '영구 삭제'; $('#dlg-cancel').disabled = false;
+  $('#dlg').hidden = false;
+  setTimeout(() => inp.focus(), 50);
+}
+$('#dlg-ok').addEventListener('click', async () => {
+  const ctx = dlgCtx; if (!ctx || ctx.busy) return;
+  const r = ctx.r, photos = (r.info && r.info.photos) || [];
+  ctx.busy = true; $('#dlg-ok').disabled = true; $('#dlg-cancel').disabled = true; $('#dlg-input').disabled = true; $('#dlg-err').textContent = '';
+  const say = t => { $('#dlg-ok').textContent = t; };
+  try {
+    for (const [i, p] of photos.entries()) { say(`사진 ${i + 1}/${photos.length}`); await api.deletePhotoData(r.slug, p.id); }   // 큰 데이터부터 나눠서
+    say('지우는 중…');
+    await api.deleteRoom(r.slug);
+  } catch (e) {
+    console.warn(e);
+    ctx.busy = false; $('#dlg-cancel').disabled = false; $('#dlg-input').disabled = false; say('다시 시도'); $('#dlg-ok').disabled = false;
+    $('#dlg-err').textContent = isDenied(e) ? '지울 권한이 없어요. Firebase 규칙을 새로 게시했는지 확인해 주세요.' : '지우다가 멈췄어요. 인터넷 연결을 확인하고 다시 눌러 주세요(이어서 지워요).';
+    return;
+  }
+  ctx.busy = false; closeDlg();
+  rooms.delete(r.slug); if (r.el) r.el.remove();
+  renderList();
+  toast(`‘${(r.info && r.info.meta && r.info.meta.name) || r.slug}’ 메모를 지웠어요`);
+});
+
+/* ---------- 시작 ---------- */
+try {
+  api = CFG.firebase ? await firebaseBackend() : demoBackend();
+} catch (e) {
+  console.warn(e); view('error'); $('#error-text').textContent = '연결할 수 없어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+}
+if (api) {
+  if (!CFG.firebase) document.title = '관리 (데모)';
+  api.onUser(u => {
+    if (!u) { loadSeq++; rooms = new Map(); view('login'); return; }
+    $('#who').textContent = u.email || '';
+    loadAll();
+  });
+}
+</script>
+</body>
+</html>

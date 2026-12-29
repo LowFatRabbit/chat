@@ -490,6 +490,7 @@ async function loadConfig() {
   catch (e) { if (e && e.name !== 'TypeError') throw e; }   // TypeError = 파일 없음 → 데모 모드
   CFG = Object.assign({ firebase: null, ttlSeconds: 30, prettyUrls: undefined, lockMinutes: 5 }, window.CHAT_CONFIG || {});
   TTL = Math.min(Math.max(Number(CFG.ttlSeconds) || 30, 5), 120) * 1000;
+  ALBUM_LIMIT = Math.min(Math.max(Number(CFG.albumGB) || 1, 0.1), 1000) * 1024 ** 3;
   DEMO = !(CFG.firebase && CFG.firebase.apiKey && !/^YOUR|^여기/.test(CFG.firebase.apiKey));
   PRETTY = /^https?:$/.test(location.protocol) && (CFG.prettyUrls ?? location.hostname.endsWith('github.io'));
 }
@@ -1035,11 +1036,11 @@ function showCreated(slug, name) {
 
 /* ---------- 방 없음 ---------- */
 let missingSlug = null;
-function showMissing(slug) {
+function showMissing(slug, note) {
   show('missing');
   const ok = SLUG_RE.test(slug);
   missingSlug = ok ? slug : null;
-  $('#m-text').textContent = ok ? `‘${slug}’ 링크로 만들어진 메모가 없어요.` : '올바르지 않은 링크예요.';
+  $('#m-text').textContent = note || (ok ? `‘${slug}’ 링크로 만들어진 메모가 없어요.` : '올바르지 않은 링크예요.');
   $('#m-create').hidden = !ok;
 }
 $('#m-create').addEventListener('click', () => { const s = missingSlug; navigate(''); showHome(s); });
@@ -1157,9 +1158,13 @@ function openChat(slug, meta, key, token, me) {
     if (chat !== c) return;
     if (!items) {
       console.warn(err);
-      if (isDenied(err)) {                                        // 이 자리가 다른 기기로 바뀜(자리 다시 찾기) → 입장 화면으로
-        ss.del('k:' + slug); leaveChat(); routeSeq++;
-        showGate(slug, meta, '다른 기기가 이 자리로 들어와서 연결이 끊겼어요. 이 기기로 다시 들어오려면 비밀번호를 입력하세요.');
+      if (isDenied(err)) {                                        // 권한이 없어짐: 메모가 지워졌거나, 이 자리가 다른 기기로 바뀜
+        ss.del('k:' + slug); leaveChat(); const my = ++routeSeq;
+        api.getMeta(slug).then(m => {
+          if (my !== routeSeq) return;
+          if (!m) showMissing(slug, '이 메모는 삭제됐어요.');
+          else showGate(slug, meta, '다른 기기가 이 자리로 들어와서 연결이 끊겼어요. 이 기기로 다시 들어오려면 비밀번호를 입력하세요.');
+        }, () => showGate(slug, meta));
         return;
       }
       toast('연결이 끊겼어요'); return;
@@ -2080,7 +2085,7 @@ function confirmImport(c, P) {
   const full = P.used + P.bytes > ALBUM_LIMIT;
   openSheet({
     title: '이 방으로 복사할까요?', noInput: true, okLabel: '복사',
-    text: full ? `사진이 이 방 앨범 용량(1GB)을 넘어서 옮길 수 없어요. 이 방 사진을 조금 지운 뒤 다시 해 주세요.`
+    text: full ? `사진이 이 방 앨범 용량(${limitLabel()})을 넘어서 옮길 수 없어요. 이 방 사진을 조금 지운 뒤 다시 해 주세요.`
       : `${parts.join(' · ')}를 이 방으로 복사해요. 날짜와 쓴 사람은 그대로 유지되고, '${P.from}' 방 내용은 지워지지 않아요.` +
         (P.skipped ? ` 이미 옮긴 ${P.skipped}개는 건너뛰어요.` : '') + (P.other ? '' : ' (이 방에 상대가 아직 없어서, 상대가 쓴 것도 내가 쓴 것으로 들어가요.)'),
     enableWhen: () => !full,
@@ -2157,7 +2162,8 @@ async function runImport(c, P) {
    (앨범 목록용 작은 미리보기만 따로 만들어 둠 — 목록을 열 때 원본을 다 받지 않도록)
    ========================================================= */
 const MAX_PICK = 10, CHUNK = 1000000, MAX_FILE = 20 * 1024 * 1024;
-const ALBUM_LIMIT = 1024 * 1024 * 1024;                          // 무료 요금제 저장 한도 1GB
+let ALBUM_LIMIT = 1024 * 1024 * 1024;                            // 앨범 한도 (기본 1GB = Firebase 무료 요금제 저장 한도) · config.js의 albumGB로 바꿀 수 있음
+const limitLabel = () => { const g = ALBUM_LIMIT / 1024 ** 3; return (Number.isInteger(g) ? g : g.toFixed(1)) + 'GB'; };
 const pct = n => { const v = (n / ALBUM_LIMIT) * 100; return v > 0 && v < 0.1 ? '0.1% 미만' : v.toFixed(1) + '%'; };
 async function decodeImage(file) {
   if (window.createImageBitmap) {
@@ -2324,7 +2330,7 @@ function renderAlbum(a, items) {
   a.items = items.filter(x => x && x.iv).sort((x, y) => (y.at || 0) - (x.at || 0) || (x.id < y.id ? 1 : -1));
   const total = a.items.reduce((n, x) => n + (x.bytes || 0), 0), ratio = total / ALBUM_LIMIT;
   const sub = $('#al-sub'), bar = $('#al-usage');
-  sub.textContent = `사진 ${a.items.length}장 · 전체 용량(1GB)의 ${pct(total)} 사용`;
+  sub.textContent = `사진 ${a.items.length}장 · 전체 용량(${limitLabel()})의 ${pct(total)} 사용`;
   sub.classList.toggle('warn', ratio >= 0.9); bar.classList.toggle('warn', ratio >= 0.9);
   bar.firstElementChild.style.width = Math.min(100, ratio * 100) + '%';
   $('#al-empty').hidden = a.items.length > 0;
