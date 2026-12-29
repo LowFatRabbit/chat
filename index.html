@@ -566,6 +566,9 @@ async function sealBytes(key, aad, bytes) {
 async function unsealBytes(key, aad, iv, ct) {
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(aad) }, key, unb64(ct)));
 }
+async function unsealRaw(key, aad, iv, raw) {                     // 이 기기에 보관해 둔 암호문(바이트)용
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(aad) }, key, raw));
+}
 async function unseal(key, slug, iv, ct) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(slug) }, key, unb64(ct));
   return dec.decode(pt);
@@ -2310,6 +2313,8 @@ function openAlbum() {
     if (album !== a) return;
     if (!items) { toast(isDenied(err) ? '앨범 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '앨범을 불러오지 못했어요', 4000); console.warn(err); return; }
     renderAlbum(a, items);
+    clearTimeout(a.pruneT);                                         // 지워진 사진의 보관본 정리(잠시 뒤 한 번)
+    a.pruneT = setTimeout(() => { if (album === a) pcache.prune(c.slug, a.items.map(x => x.id)); }, 1500);
   });
 }
 function closeAlbum() {
@@ -2373,15 +2378,88 @@ function bitmapFrom(bytes, type, maxSide) {
   }
   return createImageBitmap(blob);
 }
+/* ---------- 이 기기의 사진 보관함 ----------
+   한 번 받은 원본·썸네일을 '암호화된 그대로' 이 기기에 보관 → 다시 볼 때 서버에서 또 받지 않음(다운로드 사용량 절약).
+   방 비밀번호(키) 없이는 열 수 없음. 사진은 바뀌지 않고(지우면 새 번호) 지워진 사진은 앨범을 열 때 함께 정리.
+   1GB를 넘으면 오래 안 본 것부터 지움. 저장소를 못 쓰는 브라우저에서는 그냥 매번 받음 */
+const PCACHE_MAX = 1024 * 1048576;                             // 1GB
+const pcache = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise(res => {
+    try {
+      const rq = indexedDB.open('memo-photos', 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore('d'); rq.result.createObjectStore('m'); };   // d: 암호문, m: {iv, 방, 크기, 마지막으로 본 때}
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = rq.onblocked = () => res(null);
+    } catch { res(null); }
+  }));
+  const req = r => new Promise(res => { r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); });
+  const done = t => new Promise(res => { t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); });
+  async function meta(k) { const db = await open(); if (!db) return null; try { return (await req(db.transaction('m').objectStore('m').get(k))) || null; } catch { return null; } }
+  async function all() {
+    const db = await open(); if (!db) return [];
+    try {
+      const st = db.transaction('m').objectStore('m');
+      const [ks, vs] = await Promise.all([req(st.getAllKeys()), req(st.getAll())]);
+      return (ks || []).map((k, i) => ({ k, ...(vs[i] || {}) }));
+    } catch { return []; }
+  }
+  async function drop(keys) {
+    if (!keys.length) return;
+    const db = await open(); if (!db) return;
+    try { const t = db.transaction(['d', 'm'], 'readwrite'); for (const k of keys) { t.objectStore('d').delete(k); t.objectStore('m').delete(k); } await done(t); } catch {}
+  }
+  async function evict(add) {
+    const list = await all();
+    let total = list.reduce((n, x) => n + (x.n || 0), 0) + add;
+    if (total <= PCACHE_MAX) return;
+    const out = [];
+    for (const x of list.sort((a, b) => (a.t || 0) - (b.t || 0))) { if (total <= PCACHE_MAX) break; out.push(x.k); total -= x.n || 0; }
+    await drop(out);
+  }
+  return {
+    async has(k, iv) { const m = await meta(k); return !!m && m.iv === iv; },
+    async get(k, iv) {
+      const m = await meta(k); if (!m || m.iv !== iv) return null;
+      const db = await open(); if (!db) return null;
+      try {
+        const raw = await req(db.transaction('d').objectStore('d').get(k));
+        if (!raw) return null;
+        m.t = Date.now(); db.transaction('m', 'readwrite').objectStore('m').put(m, k);   // 최근에 본 것으로
+        return raw;
+      } catch { return null; }
+    },
+    async put(k, iv, slug, raw) {
+      const n = raw.byteLength; if (!n || n > PCACHE_MAX / 4) return;
+      await evict(n);
+      const db = await open(); if (!db) return;
+      try { const t = db.transaction(['d', 'm'], 'readwrite'); t.objectStore('d').put(raw, k); t.objectStore('m').put({ iv, s: slug, n, t: Date.now() }, k); await done(t); } catch {}
+    },
+    async prune(slug, ids) {                                       // 이 방에서 지워진 사진의 보관본 정리
+      const keep = new Set(ids);
+      await drop((await all()).filter(x => x.s === slug && !keep.has(String(x.k).split('|')[2])).map(x => x.k));
+    },
+  };
+})();
+// 보관본이 있으면 그걸 풀고, 없으면(또는 맞지 않으면) 서버에서 받아 풀고 보관
+async function cachedOpen(c, kind, pid, iv, fetchCt) {
+  const k = `${c.slug}|${kind}|${pid}`, aad = `${c.slug}/${kind === 'p' ? 'photo' : 'thumb'}/${pid}`;
+  const hit = await pcache.get(k, iv);
+  if (hit) { try { return await unsealRaw(c.key, aad, iv, hit); } catch {} }
+  const ct = await fetchCt(); if (!ct) return null;
+  const raw = unb64(ct), bytes = await unsealRaw(c.key, aad, iv, raw);
+  pcache.put(k, iv, c.slug, raw);
+  return bytes;
+}
 function loadThumb(a, pid) {
   const it0 = a.items.find(x => x.id === pid);
   if (it0 && it0.lk) return;                                      // 잠긴 사진은 썸네일을 열지 않음
   if (!a.thumbs.has(pid)) {
     const it = it0;
     a.thumbs.set(pid, (async () => {
-      const ct = await api.getThumb(a.c.slug, pid);
-      if (!ct || !it) return null;
-      return bitmapFrom(await unsealBytes(a.c.key, `${a.c.slug}/thumb/${pid}`, it.tiv, ct));
+      if (!it) return null;
+      const bytes = await cachedOpen(a.c, 't', pid, it.tiv, () => api.getThumb(a.c.slug, pid));
+      return bytes ? bitmapFrom(bytes) : null;
     })());
   }
   a.thumbs.get(pid).then(b => {
@@ -2393,9 +2471,8 @@ function loadThumb(a, pid) {
 function getFull(a, it) {
   if (!a.full.has(it.id)) {
     a.full.set(it.id, (async () => {
-      const ct = await api.getPhoto(a.c.slug, it.id);
-      if (!ct) throw new Error('사진을 찾을 수 없어요');
-      const bytes = await unsealBytes(a.c.key, `${a.c.slug}/photo/${it.id}`, it.iv, ct);
+      const bytes = await cachedOpen(a.c, 'p', it.id, it.iv, () => api.getPhoto(a.c.slug, it.id));
+      if (!bytes) throw new Error('사진을 찾을 수 없어요');
       return URL.createObjectURL(new Blob([bytes], { type: it.type || 'image/jpeg' }));   // 원본 그대로 → 길게 눌러 저장하면 원본이 저장됨
     })());
     while (a.full.size > 3) {                                       // 메모리 절약: 최근 3장만 보관
@@ -2442,7 +2519,10 @@ async function showPhoto() {
     }
   } catch (err) { console.warn(err); if (viewer === v) toast('사진을 열지 못했어요'); }
   finally { if (viewer === v && v.seq === my) $('#vw-spin').hidden = true; }
-  for (const j of [v.idx + 1, v.idx - 1]) if (a.items[j]) getFull(a, a.items[j]).catch(() => {});   // 앞뒤 사진 미리 받기
+  for (const j of [v.idx + 1, v.idx - 1]) {                       // 앞뒤 사진은 이 기기에 보관된 것만 미리 풀어 둠(서버에서 미리 받지 않음)
+    const n = a.items[j];
+    if (n && !a.full.has(n.id)) pcache.has(`${a.c.slug}|p|${n.id}`, n.iv).then(h => { if (h && album === a && viewer === v) getFull(a, n).catch(() => {}); });
+  }
 }
 const step = d => { if (viewer && album && album.items[viewer.idx + d]) { viewer.idx += d; showPhoto(); } };
 $('#vw-del').addEventListener('click', () => {
