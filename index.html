@@ -70,6 +70,8 @@ input::placeholder,textarea::placeholder{color:var(--sub);opacity:.85}
 .gate-note{color:var(--sub);font-size:14px;line-height:1.5;margin:-14px 0 18px;word-break:keep-all}
 #v-gate.locked .mini-note,#v-gate.locked .title,#v-gate.locked #g-link,#v-gate.locked #g-note,#v-gate.locked [data-home]{display:none}
 #v-gate.locked .stack{padding-top:6vh}
+#v-gate.locked #g-code-btn{display:none}
+#g-pw.code,#sh-input.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
 .check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
 .linkbox{display:block;width:100%;background:var(--card);border:0;border-radius:12px;padding:16px;font-size:16px;color:var(--blue);word-break:break-all;text-align:center;margin-top:4px}
 .btns{display:flex;gap:10px;width:100%}.btns .btn{margin-top:10px}
@@ -300,6 +302,7 @@ body:has(#v-viewer:not([hidden])) .toast{top:auto;bottom:calc(env(safe-area-inse
       <div class="group"><label class="cell"><span class="label">비밀번호</span><input id="g-pw" type="password" autocomplete="current-password" placeholder="필수"></label></div>
       <p class="error" id="g-err"></p>
       <button class="btn primary" id="g-submit" type="submit">입장</button>
+      <button class="link-btn" id="g-code-btn" type="button">코드로 들어가기</button>
     </form>
     <button class="link-btn" data-home>새 메모 만들기</button>
   </div>
@@ -332,6 +335,7 @@ body:has(#v-viewer:not([hidden])) .toast{top:auto;bottom:calc(env(safe-area-inse
     <button class="fab" id="h-cal" aria-label="캘린더"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/></svg></button>
     <button class="fab" id="h-letters" aria-label="편지"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><i class="dot" id="lt-dot" hidden></i></button>
     <button class="fab" id="h-album" aria-label="앨범"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+    <button class="fab" id="h-code" aria-label="내 입장 코드"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 12 20 3M16.5 6.5 19 9M14 9l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button class="fab" id="h-link" aria-label="링크 복사"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
   </div>
@@ -516,7 +520,8 @@ const ss = {
 };
 class UserError extends Error {}
 class WrongPassword extends UserError {}
-class ThirdParty extends WrongPassword {}                     // 방이 꽉 찼는데 비밀번호도 틀림 → '잘못된 접근'
+class ThirdParty extends WrongPassword {}
+class WrongCode extends UserError {}                     // 방이 꽉 찼는데 비밀번호도 틀림 → '잘못된 접근'
 class RejoinPending extends UserError { constructor(master) { super('rejoin'); this.master = master; } }   // 새 기기: 상대 허락 대기
 // 비밀번호를 5번 틀리면 1분 동안 입력 차단 (방마다, 이 기기 기준 · 새로고침해도 유지)
 const FAIL_MAX = 5, FAIL_LOCK_MS = 60 * 1000;
@@ -554,6 +559,29 @@ async function keysFromMaster(master) {
   const key = await crypto.subtle.deriveKey(p('chat/enc/v1'), hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   const token = b64(await crypto.subtle.deriveBits(p('chat/join/v1'), hk, 256));
   return { key, token };
+}
+// 개인 입장 코드: 20자리(100비트) 무작위 → PBKDF2 → [방 열쇠를 잠그는 키 | 서버 확인값]
+const CODE_ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';           // 헷갈리는 I L O U 제외
+const CODE_ITER = 150000;
+function newCode() { let out = ''; for (const x of rand(20)) out += CODE_ALPHA[x & 31]; return out; }
+const normCode = v => String(v || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '').split('').filter(ch => CODE_ALPHA.includes(ch)).join('');
+const fmtCode = c => c.match(/.{1,5}/g).join('-');
+async function codeKeys(code, saltB64) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(saltB64), iterations: CODE_ITER, hash: 'SHA-256' }, base, 512));
+  const wrap = await crypto.subtle.importKey('raw', bits.slice(0, 32), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  return { wrap, tok: b64(bits.slice(32)) };
+}
+async function makeCodeBox(slug, slot, master) {                 // 방 열쇠를 코드로 잠근 상자 + 서버 확인값
+  const code = newCode(), salt = b64(rand(16)), iv = rand(12);
+  const { wrap, tok } = await codeKeys(code, salt);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(`${slug}/code/${slot}`) }, wrap, master);
+  return { code, tok, box: { salt, iv: b64(iv), ct: b64(ct) } };
+}
+async function openCodeBox(slug, slot, box, code) {              // 코드가 맞으면 방 열쇠가 풀림
+  const { wrap, tok } = await codeKeys(code, box.salt);
+  const master = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv), additionalData: enc.encode(`${slug}/code/${slot}`) }, wrap, unb64(box.ct)));
+  return { master, tok };
 }
 async function seal(key, slug, text) {
   const iv = rand(12);
@@ -613,6 +641,12 @@ async function firebaseBackend() {
       catch (e) { if (isDenied(e)) return null; throw e; }
     },
     async getTaken(s) { const snap = await D.get(r(`${room(s)}/taken`)); return snap.val() || {}; },
+    // 개인 입장 코드
+    async getCodeBoxes(s) { return (await D.get(r(`${room(s)}/codebox`))).val() || {}; },
+    async setCode(s, slot, box, tok) { await D.update(r(room(s)), { [`codebox/${slot}`]: { ...box, at: TS() }, [`secret/codes/${slot}`]: tok }); },
+    async claimSlot(s, slot, tok) { await D.set(r(`${room(s)}/claims/${uid}`), { slot, tok, at: TS() }); },   // 규칙이 코드 확인값을 검사
+    async takeSlot(s, slot, token, prev) { await D.set(r(`${room(s)}/members/${slot}`), { uid, token, joinedAt: TS(), ...(prev ? { prev } : {}) }); },
+    async dropClaim(s) { await D.remove(r(`${room(s)}/claims/${uid}`)); },
     // 자리 다시 찾기: 새 기기가 요청(비밀번호 토큰으로 증명) → 방에 남아 있는 사람이 허락하면 상대 자리를 새 기기로 바꿈
     async requestRejoin(s, token) {
       const ref = r(`${room(s)}/rejoin/${uid}`);
@@ -721,6 +755,7 @@ function demoBackend() {
   addEventListener('storage', e => { if (e.key && e.key.startsWith('demo:')) fire(e.key.split(':')[1]); });
   const member = (s, x) => get(P(s) + 'member:' + x);
   const isMember = s => ['a', 'b'].some(x => { const m = member(s, x); return !!m && m.uid === uid; });
+  const claimOk = s => { const cl = get(P(s) + 'claim:' + uid); return !!cl && (cl.slot === 'a' || cl.slot === 'b') && cl.tok === get(P(s) + 'code:' + cl.slot); };
   const impOk = (s, imp) => !imp || (typeof imp.src === 'string' && imp.at > 0 && imp.at <= Date.now() && ['a', 'b'].some(x => { const m = member(s, x); return !!m && m.uid === imp.by; }));
   const denied = () => Object.assign(new Error('PERMISSION_DENIED'), { code: 'PERMISSION_DENIED' });
   let seq = 0;
@@ -736,7 +771,22 @@ function demoBackend() {
       set(P(s) + 'meta', { ...meta, createdAt: now });
       fire(s);
     },
-    async getMembers(s) { return isMember(s) ? { a: member(s, 'a'), b: member(s, 'b') } : null; },
+    async getMembers(s) { return isMember(s) || claimOk(s) ? { a: member(s, 'a'), b: member(s, 'b') } : null; },
+    async getCodeBoxes(s) { const o = {}; for (const x of ['a', 'b']) { const v = get(P(s) + 'codebox:' + x); if (v) o[x] = v; } return o; },
+    async setCode(s, slot, box, tok) {
+      const m = member(s, slot); if (!m || m.uid !== uid) throw denied();
+      set(P(s) + 'codebox:' + slot, { ...box, at: Date.now() }); set(P(s) + 'code:' + slot, tok); fire(s);
+    },
+    async claimSlot(s, slot, tok) {
+      if (!['a', 'b'].includes(slot) || get(P(s) + 'code:' + slot) !== tok) throw denied();
+      set(P(s) + 'claim:' + uid, { slot, tok, at: Date.now() });
+    },
+    async takeSlot(s, slot, token, prev) {
+      const cl = get(P(s) + 'claim:' + uid), sec = get(P(s) + 'secret'), other = member(s, slot === 'a' ? 'b' : 'a');
+      if (!claimOk(s) || cl.slot !== slot || !sec || sec.joinToken !== token || (other && other.uid === uid)) throw denied();
+      set(P(s) + 'member:' + slot, { uid, token, joinedAt: Date.now(), ...(prev ? { prev } : {}) }); fire(s);
+    },
+    async dropClaim(s) { del(P(s) + 'claim:' + uid); },
     async getTaken(s) { return { a: !!member(s, 'a'), b: !!member(s, 'b') }; },
     async requestRejoin(s, token) {                              // Firebase 규칙과 같은 검사
       const sec = get(P(s) + 'secret'); if (!sec || sec.joinToken !== token) throw denied();
@@ -888,13 +938,13 @@ function toast(msg, ms = 1800) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
 }
-async function copy(text) {
+async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); }
   catch {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
     document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove();
   }
-  toast('링크를 복사했어요');
+  toast(msg || '링크를 복사했어요');
 }
 function busy(btn, on, label) {
   if (on) { btn.dataset.label = btn.textContent; btn.textContent = label; btn.disabled = true; }
@@ -1055,19 +1105,37 @@ let gateCtx = null;
 let gateTimer = null;
 function showGate(slug, meta, note, locked) {
   show('gate');
-  gateCtx = { slug, meta };
   // 자동 잠금 화면: 다른 안내 없이 비밀번호 칸과 '제출' 버튼만 (새로고침해도 같은 탭에서는 유지)
   if (locked === undefined) locked = ss.get('lk:' + slug) === '1';
+  gateCtx = { slug, meta, note: note || '', locked: !!locked, code: false };
   $('#v-gate').classList.toggle('locked', !!locked);
-  const btn = $('#g-submit'); btn.textContent = locked ? '제출' : '입장'; delete btn.dataset.label;
-  $('#g-pw').placeholder = locked ? '' : '필수';
   $('#g-link').textContent = shortLink(slug);
-  $('#g-note').textContent = note || ''; $('#g-note').hidden = !note;
-  $('#g-err').textContent = '';
-  $('#g-pw').value = '';
+  setGateMode(false);
   gateLockUI(slug);
-  if (!coarse && !lockedFor(slug)) setTimeout(() => $('#g-pw').focus(), 30);
 }
+// 입장 화면: 비밀번호로 / 개인 입장 코드로
+function setGateMode(code) {
+  const g = gateCtx; if (!g) return;
+  g.code = !!code;
+  const pw = $('#g-pw'), btn = $('#g-submit'), note = $('#g-note');
+  $('#v-gate .title').textContent = code ? '입장 코드를 입력하세요' : '비밀번호를 입력하세요';
+  $('#f-gate .label').textContent = code ? '코드' : '비밀번호';
+  pw.type = code ? 'text' : 'password'; pw.value = ''; pw.classList.toggle('code', !!code);
+  pw.placeholder = code ? '20자리 코드' : g.locked ? '' : '필수';
+  pw.autocomplete = code ? 'off' : 'current-password';
+  pw.setAttribute('autocapitalize', code ? 'characters' : 'off'); pw.spellcheck = false;
+  btn.textContent = code ? '코드로 입장' : g.locked ? '제출' : '입장'; delete btn.dataset.label;
+  $('#g-code-btn').textContent = code ? '비밀번호로 들어가기' : '코드로 들어가기';
+  const text = code ? '내 입장 코드로 들어오면 이 기기가 바로 내 자리가 되고, 예전에 쓰던 기기는 로그아웃돼요.' : g.note;
+  note.textContent = text; note.hidden = !text;
+  $('#g-err').textContent = '';
+  if (!coarse && !lockedFor(g.slug)) setTimeout(() => pw.focus(), 30);
+}
+$('#g-code-btn').addEventListener('click', () => {
+  if (!gateCtx) return;
+  if (rejoinWait) { stopRejoinWait(); api.cancelRejoin(gateCtx.slug).catch(() => {}); }   // 허락 기다리던 요청은 취소
+  setGateMode(!gateCtx.code);
+});
 // 차단 중이면 입력창·버튼을 잠그고 남은 시간을 보여줌
 function gateLockUI(slug) {
   clearInterval(gateTimer);
@@ -1094,10 +1162,21 @@ $('#f-gate').addEventListener('submit', async e => {
   $('#g-err').textContent = '';
   busy(btn, true, '확인 중…');
   try {
+    if (gateCtx.code) {                                           // 개인 입장 코드로: 이 기기가 내 자리가 됨(상대 허락 없이)
+      const r = await enterWithCode(slug, pw);
+      if (my !== routeSeq) return;
+      await unlock(slug, meta, r.master, my);
+      noteSuccess(slug);
+      if (chat && chat.slug === slug) saveMyCode(chat, r.slot, r.code);
+      return;
+    }
     const master = await deriveMaster(pw, meta.salt, meta.iter || ITER);
     await unlock(slug, meta, master, my);
     noteSuccess(slug);
   } catch (e2) {
+    if (e2 instanceof WrongCode) { noteFail(slug); $('#g-err').textContent = lockedFor(slug) ? lockMsg(lockedFor(slug)) : `${e2.message} ${FAIL_MAX - (failState(slug).n || 0)}번 더 틀리면 1분 동안 입력할 수 없어요.`; $('#g-pw').select(); }
+    else if (gateCtx && gateCtx.code && isDenied(e2)) $('#g-err').textContent = '코드로 들어가지 못했어요. 이 기기가 이미 상대 자리로 들어가 있거나, Firebase 규칙이 아직 게시되지 않았어요.';
+    else
     if (e2 instanceof RejoinPending) { noteSuccess(slug); ss.del('lk:' + slug); $('#v-gate').classList.remove('locked'); waitRejoin(slug, meta, e2.master); }
     else if (e2 instanceof WrongPassword) { noteFail(slug); $('#g-err').textContent = e2 instanceof ThirdParty && !lockedFor(slug) ? e2.message : wrongMsg(slug); $('#g-pw').select(); }
     else $('#g-err').textContent = e2 instanceof UserError ? e2.message : '입장하지 못했어요: ' + (e2.message || e2);
@@ -2168,6 +2247,99 @@ async function runImport(c, P) {
 }
 
 /* =========================================================
+   개인 입장 코드: 참여자마다 하나씩. 다른 기기에서 비밀번호 대신 입력하면
+   상대 허락 없이 그 사람 자리가 새 기기로 바뀜(예전 기기는 로그아웃).
+   서버에는 '코드로 잠근 방 열쇠'와 아무도 못 읽는 확인값만 저장 → 코드 없이는 풀 수 없음.
+   코드 원문은 내 기기에만(방 키로 암호화해) 보관해서 '내 입장 코드' 메뉴로 다시 볼 수 있음
+   ========================================================= */
+async function enterWithCode(slug, raw) {
+  const code = normCode(raw);
+  if (code.length !== 20) throw new WrongCode('코드는 20자리예요. 다시 확인해 주세요.');
+  const boxes = await api.getCodeBoxes(slug);
+  let hit = null;
+  for (const slot of ['a', 'b']) {
+    const box = boxes[slot]; if (!box) continue;
+    try { hit = { slot, ...(await openCodeBox(slug, slot, box, code)) }; break; } catch {}
+  }
+  if (!hit) throw new WrongCode('코드가 맞지 않아요.');
+  const { token } = await keysFromMaster(hit.master);
+  await api.claimSlot(slug, hit.slot, hit.tok);                  // 코드가 맞다는 증명(서버 규칙이 확인)
+  try {
+    const mem = (await api.getMembers(slug)) || {}, old = mem[hit.slot] || {};
+    if (old.uid !== api.uid) {
+      const prev = [...String(old.prev || '').split(','), old.uid].filter(u => u && u !== api.uid).slice(-8).join(',');   // 예전 기기에서 쓴 글도 '내 것'
+      await api.takeSlot(slug, hit.slot, token, prev);
+    }
+  } finally { api.dropClaim(slug).catch(() => {}); }
+  return { master: hit.master, slot: hit.slot, code };
+}
+const myCodeKey = slug => 'mycode:' + slug;
+async function saveMyCode(c, slot, code) {
+  try { const m = await seal(c.key, `${c.slug}/mycode/${slot}`, code); localStorage.setItem(myCodeKey(c.slug), JSON.stringify({ slot, ...m })); } catch {}
+}
+async function loadMyCode(c, slot) {
+  try {
+    const v = JSON.parse(localStorage.getItem(myCodeKey(c.slug)) || 'null');
+    if (!v || v.slot !== slot) return null;
+    return await unseal(c.key, `${c.slug}/mycode/${slot}`, v.iv, v.ct);
+  } catch { return null; }
+}
+async function currentMaster(c, pw) { const k = ss.get('k:' + c.slug); return k ? unb64(k) : deriveMaster(pw, c.meta.salt, c.meta.iter || ITER); }
+// 헤더 열쇠 아이콘 → 비밀번호 → 내 코드 보기/복사 (없거나 이 기기에 없으면 새로 만들기)
+$('#h-code').addEventListener('click', () => {
+  const c = chat; if (!c) return;
+  openSheet({
+    title: '내 입장 코드', text: '코드를 보려면 채팅방 비밀번호를 입력하세요', type: 'password', okLabel: '확인', lockSlug: c.slug,
+    onOk: async pw => {
+      const bad = await verifyRoomPassword(c, pw); if (bad) return bad;
+      if (chat !== c) return null;
+      const master = await currentMaster(c, pw);
+      const mem = await api.getMembers(c.slug), slot = mem && ['a', 'b'].find(x => mem[x] && mem[x].uid === api.uid);
+      if (!slot) return '참여자 정보를 확인하지 못했어요. 다시 시도해 주세요.';
+      const box = (await api.getCodeBoxes(c.slug))[slot];
+      let code = await loadMyCode(c, slot);
+      if (code && box) { try { await openCodeBox(c.slug, slot, box, code); } catch { code = null; } }   // 다른 기기에서 새로 만들었으면 예전 것
+      else if (!box) code = null;
+      if (code) { setTimeout(() => showMyCode(c, slot, master, code)); return null; }
+      if (!box) { setTimeout(() => regenCode(c, slot, master, true)); return null; }
+      setTimeout(() => openSheet({
+        title: '내 입장 코드', noInput: true, okLabel: '새 코드 만들기',
+        text: '내 코드는 다른 기기에서 만들어져서 이 기기에는 저장돼 있지 않아요. 새로 만들면 예전 코드는 더 이상 쓸 수 없어요.',
+        onOk: async () => { setTimeout(() => regenCode(c, slot, master, true)); return null; },
+      }));
+      return null;
+    },
+  });
+});
+async function regenCode(c, slot, master, show) {
+  if (chat !== c) return;
+  try {
+    const { code, tok, box } = await makeCodeBox(c.slug, slot, master);
+    await api.setCode(c.slug, slot, box, tok);
+    await saveMyCode(c, slot, code);
+    if (show) showMyCode(c, slot, master, code, true);
+  } catch (e) {
+    console.warn(e);
+    toast(isDenied(e) ? '코드를 만들 권한이 없어요 · Firebase 규칙을 새로 게시해 주세요' : '코드를 만들지 못했어요', 3500);
+  }
+}
+function showMyCode(c, slot, master, code, fresh) {
+  if (chat !== c) return;
+  openSheet({
+    title: fresh ? '새 입장 코드를 만들었어요' : '내 입장 코드', type: 'text', value: fmtCode(code), readOnly: true, code: true,
+    text: '다른 기기에서 비밀번호 대신 이 코드로 들어올 수 있어요. 코드로 들어오면 그 기기가 바로 내 자리가 되고 지금 기기는 로그아웃돼요. 메모 앱처럼 안전한 곳에 보관하고 다른 사람에게 알려주지 마세요.',
+    okLabel: '복사', cancelLabel: '새 코드',
+    onOk: async () => { await copy(fmtCode(code), '코드를 복사했어요'); return null; },
+    onCancel: () => openSheet({
+      title: '새 코드로 바꿀까요?', noInput: true, danger: true, okLabel: '바꾸기',
+      text: '지금 코드는 더 이상 쓸 수 없게 돼요. 다른 곳에 적어 둔 코드도 새 코드로 바꿔 주세요.',
+      onOk: async () => { setTimeout(() => regenCode(c, slot, master, true)); return null; },
+    }),
+    onDismiss: () => {},
+  });
+}
+
+/* =========================================================
    사진 보내기: 원본 그대로(압축 없음) 방 키로 암호화 → 1MB 조각으로 나눠 업로드
    → 앨범에 자동 저장, 채팅에는 "(사진)"만 표시
    (앨범 목록용 작은 미리보기만 따로 만들어 둠 — 목록을 열 때 원본을 다 받지 않도록)
@@ -2248,7 +2420,8 @@ function openSheet(o) {
   $('#sh-text').textContent = o.text;
   const inp = $('#sh-input'), ok = $('#sh-ok');
   inp.hidden = !!o.noInput;
-  inp.type = o.type || 'text'; inp.value = ''; inp.placeholder = o.placeholder || '';
+  inp.type = o.type || 'text'; inp.value = o.value || ''; inp.placeholder = o.placeholder || '';
+  inp.readOnly = !!o.readOnly; inp.classList.toggle('code', !!o.code);
   inp.autocomplete = o.type === 'password' ? 'current-password' : 'off';
   $('#sh-err').textContent = '';
   ok.textContent = o.okLabel; ok.classList.toggle('danger', !!o.danger);
@@ -2259,7 +2432,7 @@ function openSheet(o) {
   inp.oninput = upd; upd();
   $('#sheet').hidden = false;
   sheetLockUI(o);
-  setTimeout(() => (o.noInput ? ok : inp).focus(), 60);
+  setTimeout(() => (o.noInput || o.readOnly ? ok : inp).focus(), 60);
 }
 let sheetTimer = null;
 function sheetLockUI(o) {
@@ -2274,7 +2447,7 @@ function sheetLockUI(o) {
   };
   step(); sheetTimer = setInterval(step, 500);
 }
-function closeSheet() { clearInterval(sheetTimer); $('#sheet').hidden = true; sheetCtx = null; $('#sh-input').value = ''; $('#sh-input').disabled = false; }
+function closeSheet() { clearInterval(sheetTimer); $('#sheet').hidden = true; sheetCtx = null; const i = $('#sh-input'); i.value = ''; i.disabled = false; i.readOnly = false; i.classList.remove('code'); }
 $('#sh-cancel').addEventListener('click', () => { const o = sheetCtx; closeSheet(); if (o) (o.onCancel || o.onDismiss || (() => {}))(); });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { const o = sheetCtx; closeSheet(); if (o && o.onDismiss) o.onDismiss(); } });
 $('#sh-form').addEventListener('submit', async e => {
