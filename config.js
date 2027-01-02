@@ -20,6 +20,9 @@ window.CHAT_CONFIG = {
   // 상대가 읽은 뒤 삭제까지 걸리는 시간(초). 5~120 사이.
   ttlSeconds: 30,
 
+  // 이 시간(초) 동안 화면을 안 만지면 화면을 가림(누르면 다시 보임). 0이면 끔
+  coverSeconds: 30,
+
   // true: https://아이디.github.io/chat/방링크  (go 링크처럼 짧은 주소)
   // false: https://아이디.github.io/chat/#/방링크
   prettyUrls: true,
