@@ -494,7 +494,7 @@ const SLUG_RE = /^[a-z0-9-]{2,40}$/;
 async function loadConfig() {
   try { await import(new URL('config.js?t=' + Date.now(), PAGE).href); }
   catch (e) { if (e && e.name !== 'TypeError') throw e; }   // TypeError = 파일 없음 → 데모 모드
-  CFG = Object.assign({ firebase: null, ttlSeconds: 30, prettyUrls: undefined, lockMinutes: 5 }, window.CHAT_CONFIG || {});
+  CFG = Object.assign({ firebase: null, ttlSeconds: 30, prettyUrls: undefined, lockMinutes: 2 }, window.CHAT_CONFIG || {});
   TTL = Math.min(Math.max(Number(CFG.ttlSeconds) || 30, 5), 120) * 1000;
   ALBUM_LIMIT = Math.min(Math.max(Number(CFG.albumGB) || 1, 0.1), 1000) * 1024 ** 3;
   DEMO = !(CFG.firebase && CFG.firebase.apiKey && !/^YOUR|^여기/.test(CFG.firebase.apiKey));
@@ -1470,7 +1470,7 @@ function markRead() {
   }
 }
 /* ---------- 자동 잠금: 5분 동안 아무 조작이 없거나, 화면을 떠났다가 5분 넘게 지나 돌아오면 잠김 ---------- */
-const idleMs = () => Math.max(0.1, Number(CFG.lockMinutes) || 5) * 60 * 1000;
+const idleMs = () => Math.max(0.1, Number(CFG.lockMinutes) || 2) * 60 * 1000;   // 기본 2분
 let lastActive = Date.now(), locking = false;
 const bump = () => { lastActive = Date.now(); };
 for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'input', 'scroll']) addEventListener(ev, bump, { capture: true, passive: true });
