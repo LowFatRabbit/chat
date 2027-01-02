@@ -229,6 +229,9 @@ body:has(#v-viewer:not([hidden])) .toast{top:auto;bottom:calc(env(safe-area-inse
 .ev-status.bad{color:var(--danger)}
 .ev-status.peer{color:var(--blue)}
 #ev-count.full{color:var(--danger)}
+/* 다른 탭·앱으로 갈 때 화면 덮개 */
+#cover{position:fixed;inset:0;z-index:100;background:var(--bg);display:none}
+body.cover #cover{display:block}
 /* 확인창 */
 .sheet-wrap{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet{width:100%;max-width:360px;background:var(--card);color:var(--text);border-radius:16px;padding:20px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -1423,6 +1426,11 @@ function updateMeta() {
 function vanish(r) {
   r.leaving = true;
   const el = r.el;
+  if (document.body.classList.contains('cover')) {             // 화면이 덮여 있을 때는 바로 지움
+    el.remove(); if (r.el === el) r.el = null; r.leaving = false;
+    if (!r.inSnap && chat) chat.recs.delete(r.id);
+    return;
+  }
   el.style.height = el.offsetHeight + 'px';
   el.classList.add('leaving');
   setTimeout(() => { el.style.height = '0px'; el.style.marginTop = '0px'; }, 300);
@@ -1491,8 +1499,33 @@ function idleCheck() {
 }
 setInterval(idleCheck, 5000);
 // 화면으로 돌아왔을 때: 먼저 잠금 여부를 확인한 뒤에 읽음 처리
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && idleCheck()) return; if (chat) render(); markRead(); });
-addEventListener('pageshow', () => { if (!idleCheck()) markRead(); });
+/* 다른 탭·앱으로 갈 때: 떠나는 순간 화면을 덮어 두고(탭 미리보기·앱 전환 화면에도 대화가 안 비치게),
+   돌아오면 잠금 확인 → 시간이 지난 메시지 정리까지 끝낸 다음에 덮개를 걷음 → 예전 대화가 잠깐이라도 비치지 않음 */
+const covered = () => document.body.classList.contains('cover');
+function coverOn() { if (chat) document.body.classList.add('cover'); }
+function uncover() {
+  if (document.visibilityState !== 'visible') return;
+  if (!idleCheck() && chat) { render(); markRead(); }            // 잠겼으면 입장 화면, 아니면 지난 메시지부터 정리
+  if (!covered()) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {    // 정리된 화면이 그려진 뒤에 걷기
+    if (document.visibilityState === 'visible') document.body.classList.remove('cover');
+  }));
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') coverOn(); else uncover(); });
+addEventListener('pagehide', coverOn);
+addEventListener('pageshow', uncover);
+let pickingAt = 0;                                                // 사진 고르기·날짜 고르기 창은 앱 안의 일이라 덮지 않음
+$('#attach').addEventListener('pointerdown', () => { pickingAt = Date.now(); }, true);
+if (coarse) {                                                    // 휴대폰: 앱 전환 화면을 열 때 먼저 오는 blur에서 바로 덮기
+  addEventListener('blur', () => {
+    const a = document.activeElement, t = a && a.type;
+    if (t === 'datetime-local' || t === 'date' || t === 'time' || t === 'file' || Date.now() - pickingAt < 1500) return;
+    coverOn();
+  });
+  addEventListener('focus', uncover);
+}
+// 덮개가 남아 있는데 화면이 보이고 포커스도 돌아왔으면(사진 고르기 창을 닫은 뒤 등) 걷기
+setInterval(() => { if (covered() && document.visibilityState === 'visible' && document.hasFocus()) uncover(); }, 700);
 
 /* ---------- 입력창 ---------- */
 // 전송 직후 키보드(특히 안드로이드·iOS 한글)가 조합 중이던 마지막 글자를 다시 넣는 경우만 지움.
@@ -2819,5 +2852,6 @@ addEventListener('hashchange', route);
   route();
 })();
 </script>
+<div id="cover" aria-hidden="true"></div>
 </body>
 </html>
